@@ -1,0 +1,370 @@
+---
+title: 'Navbar'
+description: 'Navigation utilities for episode switching, pagination, and return-to-anime functionality'
+---
+
+## Overview
+
+The Navbar component provides navigation functions for the video player and search results pages. It handles episode navigation buttons, pagination controls, and return-to-anime buttons with SVG icons.
+
+## Functions
+
+### renderEpisodeNavigation()
+
+Renders previous/next episode navigation buttons.
+
+<ParamField path="prevSlug" type="string | null" required>
+  Slug of the previous episode, or `null` if this is the first episode
+</ParamField>
+
+<ParamField path="nextSlug" type="string | null" required>
+  Slug of the next episode, or `null` if this is the last episode
+</ParamField>
+
+<ParamField path="dom" type="Object" required>
+  DOM cache object containing `navigationButtons` element
+  
+  <Expandable title="dom properties">
+    <ResponseField name="navigationButtons" type="HTMLElement">
+      Container element for navigation buttons
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+### renderReturnButton()
+
+Renders the "Return to Anime" button.
+
+<ParamField path="animeSlug" type="string" required>
+  Slug of the parent anime
+</ParamField>
+
+<ParamField path="dom" type="Object" required>
+  DOM cache object containing `backButton` element
+  
+  <Expandable title="dom properties">
+    <ResponseField name="backButton" type="HTMLElement">
+      Container element for the return button
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+### renderPagination()
+
+Renders pagination controls for search results.
+
+<ParamField path="currentPage" type="number" required>
+  Current active page number
+</ParamField>
+
+<ParamField path="totalPages" type="number" required>
+  Total number of pages available
+</ParamField>
+
+<ParamField path="query" type="string" required>
+  Search query term
+</ParamField>
+
+<ParamField path="container" type="HTMLElement" required>
+  DOM element where pagination buttons will be inserted
+</ParamField>
+
+## Usage Examples
+
+### Episode Navigation
+
+```javascript
+import { renderEpisodeNavigation } from './components/Navbar.js';
+
+const domCache = {
+  navigationButtons: document.getElementById('video-nav')
+};
+
+renderEpisodeNavigation(
+  'one-piece-1066',  // Previous episode
+  'one-piece-1068',  // Next episode
+  domCache
+);
+```
+
+### Return Button
+
+```javascript
+import { renderReturnButton } from './components/Navbar.js';
+
+const domCache = {
+  backButton: document.getElementById('video-back')
+};
+
+renderReturnButton('one-piece', domCache);
+```
+
+### Pagination
+
+```javascript
+import { renderPagination } from './components/Navbar.js';
+
+const container = document.getElementById('pagination');
+
+renderPagination(
+  5,        // Current page
+  20,       // Total pages
+  'naruto', // Search query
+  container
+);
+```
+
+## Navigation Icons
+
+The component uses three SVG icons:
+
+<CodeGroup>
+```javascript Previous
+NAVIGATION_ICONS.prev
+// Left arrow icon (white fill)
+```
+
+```javascript Next
+NAVIGATION_ICONS.next
+// Right arrow icon (white fill)
+```
+
+```javascript Home
+NAVIGATION_ICONS.home
+// House icon (white fill)
+```
+</CodeGroup>
+
+## Pagination Algorithm
+
+The component uses intelligent pagination truncation:
+
+### Small Page Count (≤9 pages)
+
+```javascript
+// Shows all pages
+[1, 2, 3, 4, 5, 6, 7, 8, 9]
+```
+
+### Current Page Near Start (≤5)
+
+```javascript
+// Current page: 3, Total: 50
+[1, 2, 3, 4, 5, 6, 7, 8, 9, '...', 50]
+```
+
+### Current Page Near End (≥Total-4)
+
+```javascript
+// Current page: 48, Total: 50
+[1, '...', 42, 43, 44, 45, 46, 47, 48, 49, 50]
+```
+
+### Current Page in Middle
+
+```javascript
+// Current page: 25, Total: 50
+[1, '...', 21, 22, 23, 24, 25, 26, 27, 28, 29, '...', 50]
+```
+
+<Note>
+  The ellipsis ('...') buttons are disabled and don't trigger navigation.
+</Note>
+
+## HTML Output
+
+### Episode Navigation Buttons
+
+```html
+<div id="video-nav">
+  <button class="main__nav-btn main__nav-btn--prev" aria-label="Ir a episodio anterior">
+    <svg><!-- Left arrow --></svg>
+    Episodio anterior
+  </button>
+  
+  <button class="main__nav-btn main__nav-btn--next" aria-label="Ir a episodio siguiente">
+    Episodio siguiente
+    <svg><!-- Right arrow --></svg>
+  </button>
+</div>
+```
+
+### Return Button
+
+```html
+<div id="video-back">
+  <button class="main__back-btn" aria-label="Volver a la página del anime">
+    <svg><!-- Home icon --></svg>
+    Volver al anime
+  </button>
+</div>
+```
+
+### Pagination Controls
+
+```html
+<div id="pagination">
+  <button class="main__pagination-btn">1</button>
+  <button class="main__pagination-btn main__pagination-btn--disabled" disabled>...</button>
+  <button class="main__pagination-btn">24</button>
+  <button class="main__pagination-btn main__pagination-btn--active">25</button>
+  <button class="main__pagination-btn">26</button>
+  <button class="main__pagination-btn main__pagination-btn--disabled" disabled>...</button>
+  <button class="main__pagination-btn">50</button>
+</div>
+```
+
+## Helper Functions
+
+### createEpisodeBtn()
+
+Creates an episode navigation button with icon.
+
+<ParamField path="label" type="string" required>
+  Button text (e.g., "Episodio anterior")
+</ParamField>
+
+<ParamField path="episodeSlug" type="string" required>
+  Slug of the target episode
+</ParamField>
+
+<ParamField path="direction" type="'prev' | 'next'" required>
+  Direction for icon placement
+</ParamField>
+
+**Returns:** `HTMLButtonElement`
+
+### createPageBtn()
+
+Creates a pagination button.
+
+<ParamField path="query" type="string" required>
+  Search query
+</ParamField>
+
+<ParamField path="page" type="number | string" required>
+  Page number or '...' for ellipsis
+</ParamField>
+
+<ParamField path="content" type="number | string" required>
+  Button display text
+</ParamField>
+
+<ParamField path="isCurrentPage" type="boolean" required>
+  Whether this is the active page
+</ParamField>
+
+**Returns:** `HTMLButtonElement`
+
+### getPages()
+
+Calculates which page numbers to display.
+
+<ParamField path="current" type="number" required>
+  Current page number
+</ParamField>
+
+<ParamField path="total" type="number" required>
+  Total number of pages
+</ParamField>
+
+**Returns:** `Array<number | string>` - Page numbers and ellipses
+
+## Features
+
+<CardGroup cols={2}>
+  <Card title="Smart Truncation" icon="ellipsis">
+    Pagination automatically truncates with ellipses for large page counts
+  </Card>
+  
+  <Card title="Conditional Rendering" icon="eye">
+    Navigation buttons only render when prev/next episodes exist
+  </Card>
+  
+  <Card title="Icon Integration" icon="icons">
+    SVG icons embedded directly in button HTML
+  </Card>
+  
+  <Card title="Accessible" icon="universal-access">
+    All buttons include aria-label attributes
+  </Card>
+</CardGroup>
+
+## CSS Classes
+
+<ResponseField name="main__nav-btn" type="string">
+  Base class for episode navigation buttons
+</ResponseField>
+
+<ResponseField name="main__nav-btn--prev" type="string">
+  Previous episode button modifier
+</ResponseField>
+
+<ResponseField name="main__nav-btn--next" type="string">
+  Next episode button modifier
+</ResponseField>
+
+<ResponseField name="main__back-btn" type="string">
+  Return to anime button
+</ResponseField>
+
+<ResponseField name="main__pagination-btn" type="string">
+  Base pagination button
+</ResponseField>
+
+<ResponseField name="main__pagination-btn--active" type="string">
+  Active page button
+</ResponseField>
+
+<ResponseField name="main__pagination-btn--disabled" type="string">
+  Disabled ellipsis button
+</ResponseField>
+
+## Navigation Flow
+
+```mermaid
+graph LR
+    A[Episode Page] -->|Previous| B[Earlier Episode]
+    A -->|Next| C[Later Episode]
+    A -->|Return| D[Anime Detail]
+    E[Search Results] -->|Page 1,2,3...| F[Paginated Results]
+```
+
+## Best Practices
+
+<Tip>
+  Always clear the container's innerHTML before calling `renderEpisodeNavigation()` to avoid duplicate buttons when re-rendering.
+</Tip>
+
+```javascript
+// Good
+domCache.navigationButtons.innerHTML = '';
+renderEpisodeNavigation(prev, next, domCache);
+
+// The function already does this internally
+```
+
+## Integration Example
+
+```javascript
+import { renderEpisodeNavigation, renderReturnButton } from './components/Navbar.js';
+
+// Video player setup
+const domCache = {
+  navigationButtons: document.getElementById('video-nav'),
+  backButton: document.getElementById('video-back')
+};
+
+const episodeData = await getEpisode('one-piece-1067');
+const prevSlug = episodeData.prevEpisode || null;
+const nextSlug = episodeData.nextEpisode || null;
+const animeSlug = 'one-piece';
+
+renderEpisodeNavigation(prevSlug, nextSlug, domCache);
+renderReturnButton(animeSlug, domCache);
+```
+
+## Related Components
+
+- [Video Player](/components/video-player) - Uses episode navigation functions
+- [Anime Detail](/components/anime-detail) - Destination for return button

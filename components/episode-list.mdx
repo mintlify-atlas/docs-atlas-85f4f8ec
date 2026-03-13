@@ -1,0 +1,305 @@
+---
+title: 'EpisodeList'
+description: 'Renders and manages sortable episode lists with thumbnail images and smart error handling'
+---
+
+## Overview
+
+The EpisodeList component handles the display and management of anime episode lists. It features sortable episodes (ascending/descending), thumbnail images with fallbacks, lazy loading, and automatic removal of non-existent episodes.
+
+## Functions
+
+### initializeEpisodeList()
+
+Initializes DOM references for the episode list container and sort selector.
+
+<ParamField path="listContainerId" type="string" required>
+  ID of the container element where episodes will be rendered
+</ParamField>
+
+<ParamField path="sortSelectorId" type="string" required>
+  ID of the select element for sorting options
+</ParamField>
+
+```javascript
+import { initializeEpisodeList } from './components/EpisodeList.js';
+
+initializeEpisodeList('anime-list', 'episodes-sort');
+```
+
+### renderEpisodesList()
+
+Renders the complete episode list with sorting functionality.
+
+<ParamField path="episodeList" type="Array<Object>" required>
+  Array of episode objects
+  
+  <Expandable title="episode object">
+    <ResponseField name="number" type="number" required>
+      Episode number
+    </ResponseField>
+    <ResponseField name="slug" type="string" required>
+      Episode slug for navigation
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="animeCoverUrl" type="string" required>
+  URL of the anime's cover image (used to construct episode thumbnail URLs)
+</ParamField>
+
+### createEpisodeCard()
+
+Creates an individual episode card with thumbnail and number.
+
+<ParamField path="episode" type="Object" required>
+  Episode data with `number` and `slug` properties
+</ParamField>
+
+<ParamField path="animeCoverUrl" type="string" required>
+  Anime cover URL for building episode thumbnail URL
+</ParamField>
+
+**Returns:** `HTMLElement` - Episode card element
+
+## Usage Examples
+
+### Basic Episode List
+
+```javascript
+import { initializeEpisodeList, renderEpisodesList } from './components/EpisodeList.js';
+
+// Initialize
+initializeEpisodeList('anime-list', 'episodes-sort');
+
+// Render episodes
+const episodes = [
+  { number: 1, slug: 'one-piece-1' },
+  { number: 2, slug: 'one-piece-2' },
+  { number: 3, slug: 'one-piece-3' }
+];
+
+const animeCover = 'https://cdn.animeflv.net/covers/3223.jpg';
+renderEpisodesList(episodes, animeCover);
+```
+
+### Single Episode Card
+
+```javascript
+import { createEpisodeCard } from './components/EpisodeList.js';
+
+const episode = { number: 1067, slug: 'one-piece-1067' };
+const animeCover = 'https://cdn.animeflv.net/covers/3223.jpg';
+
+const card = createEpisodeCard(episode, animeCover);
+document.getElementById('episode-container').appendChild(card);
+```
+
+## Episode Thumbnail URLs
+
+The component constructs episode thumbnail URLs from the anime cover:
+
+```javascript
+// Input: 'https://cdn.animeflv.net/covers/3223.jpg'
+// Extracts anime ID: '3223'
+// Builds thumbnail URL:
+// 'https://cdn.animeflv.net/screenshots/3223/{episodeNumber}/th_3.jpg'
+```
+
+### buildEpisodeCoverUrl()
+
+<ParamField path="animeCoverUrl" type="string" required>
+  Full URL of anime cover image
+</ParamField>
+
+<ParamField path="episodeNumber" type="number" required>
+  Episode number
+</ParamField>
+
+**Returns:** `string` - Episode thumbnail URL
+
+```javascript
+const url = buildEpisodeCoverUrl(
+  'https://cdn.animeflv.net/covers/3223.jpg',
+  1067
+);
+// Returns: 'https://cdn.animeflv.net/screenshots/3223/1067/th_3.jpg'
+```
+
+## Sorting
+
+The component supports two sort orders:
+
+<CodeGroup>
+```javascript Descending (Default)
+// Episodes sorted from newest to oldest
+// Episode 100, 99, 98, ..., 3, 2, 1
+currentEpisodeSortOrder = 'desc';
+```
+
+```javascript Ascending
+// Episodes sorted from oldest to newest  
+// Episode 1, 2, 3, ..., 98, 99, 100
+currentEpisodeSortOrder = 'asc';
+```
+</CodeGroup>
+
+Sort change listener:
+
+```javascript
+const sortSelector = document.getElementById('episodes-sort');
+sortSelector.addEventListener('change', (e) => {
+  // Automatically re-renders episodes in new order
+});
+```
+
+## Features
+
+<CardGroup cols={2}>
+  <Card title="Smart Loading" icon="image">
+    Episodes load with `display: none` until thumbnails successfully load
+  </Card>
+  
+  <Card title="Fallback Images" icon="image-slash">
+    Broken thumbnails replaced with placeholder image
+  </Card>
+  
+  <Card title="Auto-Removal" icon="trash">
+    Non-existent episodes automatically removed from DOM
+  </Card>
+  
+  <Card title="Sortable" icon="arrow-down-a-z">
+    Sort episodes ascending or descending by number
+  </Card>
+</CardGroup>
+
+## Image Loading Behavior
+
+### Successful Load
+
+```javascript
+image.onload = () => {
+  container.style.display = 'block'; // Show card
+};
+```
+
+### Error Handling
+
+```javascript
+image.onerror = async () => {
+  const exists = await existEpisode(episode.number);
+  
+  if (!exists) {
+    container.remove(); // Delete card from DOM
+    return;
+  }
+  
+  // Apply fallback
+  image.src = 'assets/images/broken_image.png';
+  image.style.width = '161px';
+  image.style.height = '140px';
+  container.style.display = 'block';
+};
+```
+
+<Note>
+  The component verifies episode existence via API before showing fallback images. This prevents displaying cards for episodes that don't exist.
+</Note>
+
+## HTML Structure
+
+```html
+<div class="main__anime-episode" style="display: block;">
+  <a href="#" title="Ver episodio 1067">
+    <img 
+      class="main__anime-episode-cover" 
+      src="https://cdn.animeflv.net/screenshots/3223/1067/th_3.jpg"
+      alt="Portada del episodio 1067"
+    />
+  </a>
+  <p class="main__anime-episode-number">Episodio 1067</p>
+</div>
+```
+
+## Fallback Image Structure
+
+```html
+<div class="main__anime-episode" style="display: block;">
+  <a href="#" 
+     title="Ver episodio 5" 
+     style="display:flex; align-items:center; justify-content:center; background-color:#071e45;">
+    <img 
+      class="main__anime-episode-cover" 
+      src="assets/images/broken_image.png"
+      alt="Portada del episodio 5"
+      style="width: 161px; height: 140px; object-fit: contain;"
+    />
+  </a>
+  <p class="main__anime-episode-number">Episodio 5</p>
+</div>
+```
+
+## CSS Classes
+
+<ResponseField name="main__anime-episode" type="string">
+  Episode card container (initially hidden)
+</ResponseField>
+
+<ResponseField name="main__anime-episode-cover" type="string">
+  Episode thumbnail image
+</ResponseField>
+
+<ResponseField name="main__anime-episode-number" type="string">
+  Episode number text
+</ResponseField>
+
+## Episode Existence Check
+
+The component uses `getEpisodeBySlug()` from the anime service:
+
+```javascript
+import { getEpisodeBySlug } from '../services/animeService.js';
+
+async function existEpisode(number) {
+  const slug = `${animeSlug}-${number}`;
+  const episodeData = await getEpisodeBySlug(slug);
+  
+  return !episodeData.error;
+}
+```
+
+<Tip>
+  This prevents displaying episodes that exist in the metadata but haven't been released yet or have been removed.
+</Tip>
+
+## Performance Optimization
+
+1. **Fragment-based rendering**: Uses document fragments for efficient DOM updates
+2. **Lazy display**: Cards hidden until images load successfully
+3. **Cached references**: Stores DOM element references to avoid repeated queries
+4. **Smart filtering**: Removes non-existent episodes automatically
+
+## Accessibility
+
+- Links include descriptive `title` attributes
+- Images include proper `alt` text with episode numbers
+- Click events prevent default navigation for SPA routing
+
+## DOM Requirements
+
+```html
+<!-- Episode container -->
+<div id="anime-list"></div>
+
+<!-- Sort selector -->
+<select id="episodes-sort">
+  <option value="desc">Más recientes</option>
+  <option value="asc">Más antiguos</option>
+</select>
+```
+
+## Related Components
+
+- [Anime Detail](/components/anime-detail) - Uses EpisodeList to display episodes
+- [Video Player](/components/video-player) - Destination when clicking episode cards
+- [Navbar](/components/navbar) - Provides navigation functions

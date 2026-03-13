@@ -1,0 +1,205 @@
+---
+title: 'VideoPlayer'
+description: 'Full-featured video player with server selection, episode navigation, and dynamic iframe loading'
+---
+
+## Overview
+
+The VideoPlayer component renders a complete video player interface with title, embedded video, server selection buttons, episode navigation, and a return button. It handles server switching dynamically and provides smooth navigation between episodes.
+
+## Main Function
+
+### renderVideoPlayer()
+
+Renders the complete video player with all controls and navigation.
+
+<ParamField path="episodeData" type="Object" required>
+  Episode data object
+  
+  <Expandable title="properties">
+    <ResponseField name="title" type="string" required>
+      The anime title
+    </ResponseField>
+    <ResponseField name="number" type="number" required>
+      Episode number
+    </ResponseField>
+    <ResponseField name="servers" type="Array<Object>" required>
+      List of available video servers
+      
+      <Expandable title="server object">
+        <ResponseField name="name" type="string">
+          Display name of the server (e.g., "StreamSB", "Fembed")
+        </ResponseField>
+        <ResponseField name="embed" type="string">
+          Embed URL for the video
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="prevEpisodeSlug" type="string | null" required>
+  Slug of the previous episode, or `null` if this is the first episode
+</ParamField>
+
+<ParamField path="nextEpisodeSlug" type="string | null" required>
+  Slug of the next episode, or `null` if this is the last episode
+</ParamField>
+
+<ParamField path="animeSlug" type="string" required>
+  Slug of the parent anime for the return button navigation
+</ParamField>
+
+## Usage Example
+
+```javascript
+import { renderVideoPlayer } from './components/VideoPlayer.js';
+
+const episodeData = {
+  title: 'One Piece',
+  number: 1067,
+  servers: [
+    { name: 'StreamSB', embed: 'https://streamsb.net/embed/xyz123' },
+    { name: 'Fembed', embed: 'https://fembed.com/v/abc456' },
+    { name: 'Okru', embed: 'https://ok.ru/video/def789' }
+  ]
+};
+
+renderVideoPlayer(
+  episodeData,
+  'one-piece-1066',  // Previous episode
+  'one-piece-1068',  // Next episode
+  'one-piece'        // Anime slug
+);
+```
+
+## Helper Functions
+
+### createVideoIframe()
+
+Creates an iframe element for video playback.
+
+<ParamField path="embedUrl" type="string" required>
+  The embed URL for the video source
+</ParamField>
+
+**Returns:** `HTMLIFrameElement` - Configured iframe ready for insertion
+
+```javascript
+const iframe = createVideoIframe('https://streamsb.net/embed/xyz123');
+// iframe includes:
+// - allowFullscreen attribute
+// - autoplay, encrypted-media, and other permissions
+// - main__player-iframe CSS class
+```
+
+### createServerButton()
+
+Creates a server selection button with active state.
+
+<ParamField path="server" type="Object" required>
+  Server data with `name` and `embed` properties
+</ParamField>
+
+<ParamField path="isActive" type="boolean" required>
+  Whether this button should be marked as active initially
+</ParamField>
+
+**Returns:** `HTMLButtonElement` - Server button with aria attributes
+
+## DOM Requirements
+
+The component expects the following elements to exist in the HTML:
+
+```html
+<div id="video-title"></div>
+<div id="video-wrapper"></div>
+<div id="video-servers"></div>
+<div id="video-downloads"></div>
+<div id="video-controls"></div>
+<div id="video-nav"></div>
+<div id="video-back"></div>
+```
+
+## Features
+
+<CardGroup cols={2}>
+  <Card title="Multiple Servers" icon="server">
+    Support for multiple video hosting servers with one-click switching
+  </Card>
+  
+  <Card title="Smart Loading" icon="bolt">
+    First available server loads automatically on page load
+  </Card>
+  
+  <Card title="Error Handling" icon="triangle-exclamation">
+    Displays a message when no servers are available
+  </Card>
+  
+  <Card title="Episode Navigation" icon="arrows-left-right">
+    Previous/Next buttons for seamless episode browsing
+  </Card>
+</CardGroup>
+
+## Server Switching
+
+The component handles server changes dynamically:
+
+```javascript
+// When a user clicks a server button:
+// 1. All buttons lose the active state
+// 2. The clicked button becomes active
+// 3. The iframe src is reset briefly
+// 4. The new server URL is loaded
+```
+
+<Note>
+  The iframe `src` is briefly set to an empty string before loading the new server. This forces a complete reload of the video player.
+</Note>
+
+## Accessibility
+
+- All server buttons include `aria-label` and `aria-pressed` attributes
+- The active server button has `aria-pressed="true"`
+- Iframe includes `allow` attributes for required permissions
+- Navigation buttons include descriptive labels
+
+## CSS Classes
+
+<ResponseField name="video-title" type="string">
+  Styles for the episode title text
+</ResponseField>
+
+<ResponseField name="main__player-iframe" type="string">
+  Styles for the video iframe element
+</ResponseField>
+
+<ResponseField name="main__servers-btn" type="string">
+  Base styles for server selection buttons
+</ResponseField>
+
+<ResponseField name="main__servers-btn--active" type="string">
+  Active state for the currently selected server
+</ResponseField>
+
+<ResponseField name="main__nav-btn" type="string">
+  Styles for episode navigation buttons
+</ResponseField>
+
+<ResponseField name="main__back-btn" type="string">
+  Styles for the return to anime button
+</ResponseField>
+
+## Error Handling
+
+<Tip>
+  If the `servers` array is empty or null, the component displays:
+  ```
+  No hay servidores disponibles para este episodio.
+  ```
+</Tip>
+
+## Related Components
+
+- [Navbar](/components/navbar) - Provides navigation functions used by the player
+- [Episode List](/components/episode-list) - Lists available episodes for navigation

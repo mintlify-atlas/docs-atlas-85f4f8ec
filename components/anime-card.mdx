@@ -1,0 +1,164 @@
+---
+title: 'AnimeCard'
+description: 'Renders anime cards in a grid layout with cover images, titles, and optional badges'
+---
+
+## Overview
+
+The AnimeCard component creates visually appealing anime cards that display cover images, titles, and optional badges (like episode numbers). Each card handles navigation to either the anime detail page or directly to a specific episode.
+
+## Functions
+
+### renderAnimeCard()
+
+Creates a single anime card with cover, title, and optional badge.
+
+<ParamField path="anime" type="Object" required>
+  Anime data object
+  
+  <Expandable title="properties">
+    <ResponseField name="title" type="string" required>
+      The anime title
+    </ResponseField>
+    <ResponseField name="cover" type="string" required>
+      URL of the anime cover image
+    </ResponseField>
+    <ResponseField name="slug" type="string" required>
+      Unique identifier for navigation
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="badgeText" type="string | null" default="null">
+  Text to display on the badge (e.g., "Episodio 3"). Pass `null` for no badge.
+</ParamField>
+
+<ParamField path="isDetailView" type="boolean" default="true">
+  Navigation mode:
+  - `true`: Navigate to anime detail page
+  - `false`: Navigate directly to episode
+</ParamField>
+
+**Returns:** `HTMLElement` - Article element ready to insert into the DOM
+
+### renderAnimeCards()
+
+Renders multiple anime cards efficiently using a document fragment.
+
+<ParamField path="animes" type="Array<Object>" required>
+  Array of anime objects to render. Each object should contain `title`, `cover`, `slug`, and `type` properties.
+</ParamField>
+
+<ParamField path="container" type="HTMLElement" required>
+  DOM element where the cards will be appended
+</ParamField>
+
+## Usage Examples
+
+### Basic Anime Card
+
+```javascript
+import { renderAnimeCard } from './components/AnimeCard.js';
+
+const anime = {
+  title: 'One Piece',
+  cover: 'https://cdn.example.com/one-piece.jpg',
+  slug: 'one-piece'
+};
+
+const card = renderAnimeCard(anime);
+document.getElementById('anime-grid').appendChild(card);
+```
+
+### Card with Badge
+
+```javascript
+import { renderAnimeCard } from './components/AnimeCard.js';
+
+const anime = {
+  title: 'Naruto',
+  cover: 'https://cdn.example.com/naruto.jpg',
+  slug: 'naruto'
+};
+
+const card = renderAnimeCard(anime, 'Episodio 3', false);
+document.getElementById('recent-episodes').appendChild(card);
+```
+
+### Rendering Multiple Cards
+
+```javascript
+import { renderAnimeCards } from './components/AnimeCard.js';
+
+const animeList = [
+  { title: 'One Piece', cover: 'https://...', slug: 'one-piece', type: 'TV' },
+  { title: 'Naruto', cover: 'https://...', slug: 'naruto', type: 'TV' }
+];
+
+const container = document.getElementById('anime-grid');
+renderAnimeCards(animeList, container);
+```
+
+## HTML Structure
+
+The component generates the following DOM structure:
+
+```html
+<article class="anime-card" data-anime-slug="one-piece">
+  <a class="anime-card__a" href="#" title="Ver detalles de One Piece">
+    <img 
+      class="anime-card__image" 
+      src="https://cdn.example.com/one-piece.jpg" 
+      alt="Portada de One Piece"
+      loading="lazy"
+    />
+    <div class="anime-card__badge">Episodio 3</div>
+  </a>
+  <p class="anime-card__name" title="One Piece">One Piece</p>
+</article>
+```
+
+## CSS Classes
+
+<ResponseField name="anime-card" type="string">
+  Main container for the anime card
+</ResponseField>
+
+<ResponseField name="anime-card__a" type="string">
+  Link wrapper for the card image
+</ResponseField>
+
+<ResponseField name="anime-card__image" type="string">
+  Cover image styling
+</ResponseField>
+
+<ResponseField name="anime-card__badge" type="string">
+  Optional badge overlay (only rendered if badgeText is provided)
+</ResponseField>
+
+<ResponseField name="anime-card__name" type="string">
+  Anime title text
+</ResponseField>
+
+## Features
+
+<Card title="Lazy Loading" icon="image">
+  Images use the `loading="lazy"` attribute for better performance
+</Card>
+
+<Card title="Accessibility" icon="universal-access">
+  Includes proper alt text and title attributes for screen readers
+</Card>
+
+<Card title="Flexible Navigation" icon="route">
+  Supports navigation to both anime details and specific episodes
+</Card>
+
+<Note>
+  The component uses `event.preventDefault()` on click events to enable client-side navigation without page reloads.
+</Note>
+
+## Related Components
+
+- [Episode List](/components/episode-list) - Displays multiple episode cards
+- [Anime Detail](/components/anime-detail) - Shows comprehensive anime information

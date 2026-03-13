@@ -1,80 +1,337 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Get up and running with AnimeAho Client in minutes
+icon: rocket
 ---
 
-## Get started in three steps
+This guide will help you set up and run the AnimeAho Client application locally on your machine.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+Before you begin, ensure you have the following installed:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+- A modern web browser (Chrome, Firefox, Safari, or Edge)
+- A local web server (Node.js with `http-server`, Python, or VS Code Live Server)
+- Git (optional, for cloning the repository)
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  AnimeAho Client is a vanilla JavaScript application with no build step required. You can run it directly by serving the static files.
 </Note>
+
+## Installation
+
+<Steps>
+  <Step title="Get the source code">
+    Clone the repository or download the source files:
+    
+    ```bash
+    git clone <repository-url>
+    cd animeaho-client
+    ```
+  </Step>
+
+  <Step title="Verify the project structure">
+    Ensure your project contains the following key files and directories:
+    
+    ```bash
+    animeaho-client/
+    ├── index.html          # Main landing page
+    ├── anime.html          # Anime details page
+    ├── watch.html          # Video player page
+    ├── browse.html         # Browse animes page
+    ├── search.html         # Search results page
+    ├── css/                # Stylesheets
+    ├── js/                 # JavaScript modules
+    │   ├── components/     # UI components
+    │   ├── services/       # API services
+    │   ├── utils/          # Utility functions
+    │   ├── config/         # API configuration
+    │   └── pages/          # Page controllers
+    └── assets/             # Images and icons
+    ```
+  </Step>
+
+  <Step title="Start a local web server">
+    Choose one of the following methods to serve the application:
+
+    <CodeGroup>
+      ```bash Node.js (http-server)
+      # Install http-server globally if not already installed
+      npm install -g http-server
+      
+      # Start the server
+      http-server -p 8080
+      ```
+
+      ```bash Node.js (npx)
+      # No installation required
+      npx http-server -p 8080
+      ```
+
+      ```bash Python 3
+      python3 -m http.server 8080
+      ```
+
+      ```bash Python 2
+      python -m SimpleHTTPServer 8080
+      ```
+    </CodeGroup>
+
+    <Tip>
+      If you're using VS Code, you can install the "Live Server" extension and right-click on `index.html` to open with Live Server.
+    </Tip>
+  </Step>
+
+  <Step title="Open the application">
+    Navigate to the following URL in your web browser:
+    
+    ```
+    http://localhost:8080
+    ```
+    
+    You should see the AnimeAho homepage with:
+    - Latest episodes section
+    - Latest animes section
+    - Airing animes sidebar
+  </Step>
+</Steps>
+
+## Project Architecture
+
+AnimeAho Client follows a modular architecture with clear separation of concerns:
+
+### API Configuration
+
+The application connects to two APIs configured in `js/config/api.config.js`:
+
+```javascript js/config/api.config.js
+// API pública de AnimeFlv
+export const ANIME_API_BASE_URL = 'https://animeflv.ahmedrangel.com';
+
+export const ANIME_ENDPOINTS = {
+    ANIME_SLUG: (slug) => `/api/anime/${slug}`,
+    EPISODE_SLUG: (slug) => `/api/anime/episode/${slug}`,
+    LIST_ANIMES_ON_AIR: '/api/list/animes-on-air',
+    LATEST_EPISODES: '/api/list/latest-episodes',
+    SEARCH_ANIME: '/api/search'
+};
+
+// API backend de AnimeAho (proxy y autenticación)
+export const BACKEND_API_BASE_URL = 'https://animeaho-backend.vercel.app/api';
+```
+
+### Page Structure
+
+Each HTML page uses ES6 modules for initialization. Here's how `index.html` loads its JavaScript:
+
+```html index.html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="css/pages.css">
+    <link rel="stylesheet" href="css/index.css">
+    <title>AnimeAho</title>
+</head>
+<body>
+    <!-- Page content -->
+    <script type="module" src="js/pages/index.js"></script>
+</body>
+</html>
+```
+
+### Components
+
+The application uses reusable components like `AnimeCard` for displaying anime information:
+
+```javascript js/components/AnimeCard.js
+export function renderAnimeCard(anime, badgeText = null, isDetailView = true) {
+    const article = document.createElement('article');
+    article.className = 'anime-card';
+    article.setAttribute('data-anime-slug', anime.slug);
+
+    const imageLink = document.createElement('a');
+    imageLink.className = 'anime-card__a';
+    imageLink.href = '#';
+
+    const image = document.createElement('img');
+    image.className = 'anime-card__image';
+    image.src = anime.cover;
+    image.alt = `Portada de ${anime.title}`;
+    image.loading = 'lazy';
+
+    imageLink.appendChild(image);
+
+    if (badgeText) {
+        const badge = document.createElement('div');
+        badge.className = 'anime-card__badge';
+        badge.textContent = badgeText;
+        imageLink.appendChild(badge);
+    }
+
+    const titleElement = document.createElement('p');
+    titleElement.className = 'anime-card__name';
+    titleElement.textContent = anime.title;
+
+    article.appendChild(imageLink);
+    article.appendChild(titleElement);
+
+    imageLink.addEventListener('click', (event) => {
+        event.preventDefault();
+        handleCardNavigation(anime.slug, isDetailView);
+    });
+
+    return article;
+}
+```
+
+### Services
+
+API calls are handled through service modules. Example from `js/services/animeService.js`:
+
+```javascript js/services/animeService.js
+export async function getLatestEpisodes() {
+    const endpoint = ANIME_API_BASE_URL + ANIME_ENDPOINTS.LATEST_EPISODES;
+    try {
+        const response = await fetch(endpoint);
+        const data = await response.json();
+        if (!response.ok) return new ResponseError(data);
+        if (!data.success) return new ResponseError(data);
+        return new LatestEpisodesResponse(data);
+    } catch (error) {
+        console.error("Error al obtener últimos episodios:", error);
+        return new ResponseError({
+            data: null, error: true,
+            message: error.message || "Error de conexión",
+            statusCode: 0, url: endpoint
+        });
+    }
+}
+```
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Browse Animes" icon="grid-2">
+    View and filter the complete anime catalog with various sorting options
+  </Card>
+  
+  <Card title="Search" icon="magnifying-glass">
+    Real-time search with dropdown suggestions as you type
+  </Card>
+  
+  <Card title="Watch Episodes" icon="play">
+    Integrated video player with episode navigation
+  </Card>
+  
+  <Card title="Track Favorites" icon="heart">
+    Save your favorite animes for quick access
+  </Card>
+</CardGroup>
+
+## Page Initialization Example
+
+Here's how the homepage initializes and loads content from `js/pages/index.js`:
+
+```javascript js/pages/index.js
+import {
+    getAiringAnimes,
+    getLatestEpisodes,
+    searchAnimeFilter,
+} from '../services/animeService.js';
+import { renderAnimeCard } from '../components/AnimeCard.js';
+import { createAnimeLinks } from '../components/AnimeLink.js';
+import { addListenerInput } from '../utils/search.js';
+
+async function initializeHomePage() {
+    try {
+        await loadAiringAnimes();
+        await loadLatestEpisodes();
+        await loadLatestAnimes();
+        addListenerInput();
+    } catch (error) {
+        console.error('Error al inicializar la página principal:', error);
+    }
+}
+
+async function loadLatestEpisodes() {
+    try {
+        const response = await getLatestEpisodes();
+        const section = document.getElementById('latest-episodes');
+
+        if (!response.data || response.data.length === 0) {
+            section.innerHTML = '<p>No hay episodios recientes disponibles.</p>';
+            return;
+        }
+
+        response.data.forEach(episode => {
+            const episodeCard = renderAnimeCard(
+                episode,
+                `Episodio: ${episode.number}`,
+                false
+            );
+            section.appendChild(episodeCard);
+        });
+    } catch (error) {
+        console.error('Error al cargar últimos episodios:', error);
+    }
+}
+
+// Initialize when DOM is ready
+document.addEventListener('DOMContentLoaded', initializeHomePage);
+```
+
+## Navigation
+
+The application uses utility functions for client-side navigation:
+
+```javascript js/utils/navigation.js
+export function navigateToEpisode(episodeSlug) {
+    window.location.href = `./watch.html?slug=${episodeSlug}`;
+}
+
+export function navigateToAnimeDetail(slug) {
+    window.location.href = `./anime.html?slug=${slug}`;
+}
+```
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Blank page or nothing loads">
+    Make sure you're accessing the application through a web server (e.g., `http://localhost:8080`), not by opening the HTML file directly (`file://`). ES6 modules require a server to work properly due to CORS restrictions.
+  </Accordion>
+
+  <Accordion title="API errors or no data showing">
+    Check your browser's console for error messages. The application relies on external APIs:
+    - AnimeFlv API: `https://animeflv.ahmedrangel.com`
+    - AnimeAho Backend: `https://animeaho-backend.vercel.app/api`
+    
+    Ensure you have internet connectivity and these APIs are accessible.
+  </Accordion>
+
+  <Accordion title="Module not found errors">
+    Verify that all file paths are correct and that you're running the server from the project root directory. Check that your web server is configured to serve JavaScript files with the correct MIME type (`application/javascript`).
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Project Structure" icon="folder-tree" href="/architecture/project-structure">
+    Explore the complete codebase organization
+  </Card>
+  
+  <Card title="Components" icon="puzzle-piece" href="/components/anime-card">
+    Learn about reusable UI components
+  </Card>
+  
+  <Card title="API Integration" icon="plug" href="/architecture/api-integration">
+    Understand how the app connects to external APIs
+  </Card>
+  
+  <Card title="Styling Guide" icon="palette" href="/guides/styling-customization">
+    Discover the CSS architecture and customization
+  </Card>
+</CardGroup>

@@ -1,0 +1,407 @@
+---
+title: Styling Customization
+description: Customize the visual design of AnimeAho Client using CSS variables and modular stylesheets
+---
+
+This guide explains the CSS architecture of AnimeAho Client and how to customize its appearance.
+
+## CSS Architecture
+
+The application uses a **modular CSS structure** with separate stylesheets for different pages and components:
+
+```plaintext
+css/
+├── pages.css          # Global styles, variables, header, footer
+├── index.css          # Homepage (sidebar, grid layouts)
+├── anime.css          # Anime detail page
+├── watch.css          # Video player page
+├── search.css         # Search results page
+├── browse.css         # Browse/filter page
+├── auth.css           # Authentication pages
+├── components.css     # Shared component styles
+└── responsive.css     # Mobile/tablet breakpoints
+```
+
+<Note>
+  Each HTML page imports only the CSS files it needs, keeping payload size minimal.
+</Note>
+
+## CSS Variables
+
+All design tokens are defined as CSS custom properties in `css/pages.css:12-27`:
+
+```css
+:root {
+    --font-display: 'Exo 2', sans-serif;
+    --font-body: 'Nunito', sans-serif;
+
+    --color-bg:            #04132e;
+    --color-bg-card:       #071e45;
+    --color-header:        #071d42;
+    --color-footer:        #06296b;
+    --color-accent:        #1a6bc4;
+    --color-accent-glow:   rgba(26, 107, 196, 0.35);
+    --color-accent-alt:    #3392ff;
+    --color-text:          #eef2ff;
+    --color-text-muted:    #7a9cc4;
+    --color-border:        rgba(255, 255, 255, 0.07);
+    --color-sidebar-hover: rgba(26, 107, 196, 0.15);
+}
+```
+
+<Tip>
+  To rebrand the entire application, you only need to modify these variables!
+</Tip>
+
+## Quick Customizations
+
+### Change Color Scheme
+
+Edit the color variables in `css/pages.css`:
+
+<CodeGroup>
+```css Dark Purple Theme
+:root {
+    --color-bg:            #1a0f2e;
+    --color-bg-card:       #2d1b4e;
+    --color-header:        #251642;
+    --color-footer:        #3d2661;
+    --color-accent:        #8b5cf6;
+    --color-accent-glow:   rgba(139, 92, 246, 0.35);
+    --color-accent-alt:    #a78bfa;
+    --color-text:          #f3e8ff;
+    --color-text-muted:    #c4b5fd;
+}
+```
+
+```css Green Theme
+:root {
+    --color-bg:            #0a2e1a;
+    --color-bg-card:       #0f4527;
+    --color-header:        #0d3a20;
+    --color-footer:        #145c33;
+    --color-accent:        #22c55e;
+    --color-accent-glow:   rgba(34, 197, 94, 0.35);
+    --color-accent-alt:    #4ade80;
+    --color-text:          #f0fdf4;
+    --color-text-muted:    #86efac;
+}
+```
+
+```css Red Theme
+:root {
+    --color-bg:            #2e0a0a;
+    --color-bg-card:       #450f0f;
+    --color-header:        #3a0d0d;
+    --color-footer:        #5c1414;
+    --color-accent:        #ef4444;
+    --color-accent-glow:   rgba(239, 68, 68, 0.35);
+    --color-accent-alt:    #f87171;
+    --color-text:          #fef2f2;
+    --color-text-muted:    #fca5a5;
+}
+```
+</CodeGroup>
+
+### Change Fonts
+
+<Steps>
+  <Step title="Import new fonts">
+    Add Google Fonts import in the `<head>` of your HTML files:
+    
+    ```html
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:wght@800&display=swap" rel="stylesheet">
+    ```
+  </Step>
+
+  <Step title="Update CSS variables">
+    Modify font variables in `css/pages.css`:
+    
+    ```css
+    :root {
+        --font-display: 'Poppins', sans-serif;
+        --font-body: 'Inter', sans-serif;
+    }
+    ```
+  </Step>
+</Steps>
+
+### Customize Scrollbar
+
+The scrollbar styling is defined in `css/pages.css:40-43`:
+
+```css
+::-webkit-scrollbar               { width: 6px; height: 6px; }
+::-webkit-scrollbar-track         { background: transparent; }
+::-webkit-scrollbar-thumb         { background: var(--color-accent); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover   { background: var(--color-accent-alt); }
+```
+
+<Tip>
+  Make scrollbars thicker or change colors by modifying these values.
+</Tip>
+
+## Component-Specific Styles
+
+### Header
+
+The sticky header is styled in `css/pages.css:47-231`:
+
+```css
+.header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background-color: var(--color-header);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: 0 4px 32px rgba(0, 0, 0, 0.55);
+}
+```
+
+**Customization ideas:**
+- Change `position: sticky` to `position: fixed` for always-visible header
+- Adjust `box-shadow` for different depth effects
+- Modify `.header__inner` padding for tighter/looser spacing
+
+### Anime Cards
+
+Card styles are in `css/index.css:152-241`:
+
+```css
+.anime-card__a {
+    display: block;
+    width: 100%;
+    position: relative;
+    border-radius: 8px;
+    overflow: hidden;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.anime-card__a:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(51, 146, 255, 0.5);
+}
+```
+
+**Customization examples:**
+
+<CodeGroup>
+```css Reduce Hover Effect
+.anime-card__a:hover {
+    transform: translateY(-2px);  /* Less movement */
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+```
+
+```css Increase Border Radius
+.anime-card__a {
+    border-radius: 16px;  /* Rounder corners */
+}
+```
+
+```css Scale on Hover
+.anime-card__a:hover {
+    transform: scale(1.05);  /* Grow instead of lift */
+}
+```
+</CodeGroup>
+
+### Episode Badge
+
+The episode badge overlay is styled in `css/index.css:226-241`:
+
+```css
+.anime-card__badge {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    background: linear-gradient(135deg, #1558a8, #2484e8);
+    color: white;
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 5px;
+}
+```
+
+## Page-Specific Layouts
+
+### Homepage Grid
+
+The homepage uses CSS Grid with custom properties in `css/index.css:3-13`:
+
+```css
+:root {
+    --sidebar-width: 320px;
+    --card-width:    175px;
+    --card-gap:      20px;
+    --grid-cols:     5;
+
+    --ep-card-width:  230px;
+    --ep-card-height: 140px;
+    --ep-grid-cols:   4;
+    --ep-gap:         18px;
+}
+```
+
+**Adjust grid layout:**
+
+```css
+/* Show 6 cards per row instead of 5 */
+:root {
+    --grid-cols: 6;
+    --card-width: 150px;  /* Reduce width to fit */
+}
+
+/* Wider sidebar */
+:root {
+    --sidebar-width: 400px;
+}
+```
+
+### Anime Detail Page
+
+The anime detail page uses a two-column grid in `css/anime.css:11-17`:
+
+```css
+.main__inner {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 1.5rem;
+}
+```
+
+**Make sidebar wider:**
+
+```css
+.main__inner {
+    grid-template-columns: 300px 1fr;  /* Increase from 250px */
+}
+```
+
+## Responsive Design
+
+Responsive styles are in `css/responsive.css`. The application uses these breakpoints:
+
+- **Desktop:** > 1200px (default)
+- **Tablet:** 768px - 1200px
+- **Mobile:** < 768px
+
+<Warning>
+  When modifying layouts, always test on mobile devices or use browser DevTools responsive mode.
+</Warning>
+
+## Status Colors
+
+Anime status indicators have custom colors in `css/anime.css:3-7`:
+
+```css
+:root {
+    --color-airing:    #2D8AF9;  /* Blue */
+    --color-completed: #22C55E;  /* Green */
+    --color-upcoming:  #F59E0B;  /* Orange */
+}
+```
+
+These are applied via utility classes:
+
+```css
+.status--airing { color: var(--color-airing) }
+.status--completed { color: var(--color-completed) }
+.status--upcoming  { color: var(--color-upcoming) }
+```
+
+## Advanced Customizations
+
+### Adding Dark/Light Mode Toggle
+
+<Steps>
+  <Step title="Create alternate color scheme">
+    ```css
+    /* Light mode variables */
+    [data-theme="light"] {
+        --color-bg:            #f8fafc;
+        --color-bg-card:       #ffffff;
+        --color-header:        #e2e8f0;
+        --color-text:          #1e293b;
+        --color-text-muted:    #64748b;
+    }
+    ```
+  </Step>
+
+  <Step title="Add toggle button">
+    ```html
+    <button id="theme-toggle" class="header__theme-btn">
+        Toggle Theme
+    </button>
+    ```
+  </Step>
+
+  <Step title="Add JavaScript logic">
+    ```javascript
+    const toggleBtn = document.getElementById('theme-toggle');
+    toggleBtn.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme');
+        const next = current === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+    });
+    ```
+  </Step>
+</Steps>
+
+### Custom Animations
+
+Add custom keyframe animations:
+
+```css
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.anime-card {
+    animation: fadeInUp 0.3s ease-out;
+}
+```
+
+## Best Practices
+
+<Card title="Use CSS Variables" icon="lightbulb">
+  Always use CSS variables instead of hardcoding colors. This ensures consistency and makes theming easier.
+  
+  ```css
+  /* Good */
+  color: var(--color-text);
+  
+  /* Avoid */
+  color: #eef2ff;
+  ```
+</Card>
+
+<Card title="Test Responsiveness" icon="mobile">
+  After making layout changes, test on multiple screen sizes using browser DevTools (F12 → Toggle device toolbar).
+</Card>
+
+<Card title="Preserve Accessibility" icon="universal-access">
+  Maintain sufficient color contrast ratios (4.5:1 for text). Use tools like [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/).
+</Card>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Development Setup" icon="wrench" href="/guides/development-setup">
+    Learn how to set up your development environment
+  </Card>
+  
+  <Card title="Adding Features" icon="code" href="/guides/adding-features">
+    Build new features following established patterns
+  </Card>
+</CardGroup>

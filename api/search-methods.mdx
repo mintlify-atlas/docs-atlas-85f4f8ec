@@ -1,0 +1,316 @@
+---
+title: 'Search Methods'
+description: 'Search for anime using text queries, filters, and external URLs'
+icon: 'magnifying-glass'
+---
+
+## searchAnimeWithText
+
+Searches for anime using a text query with pagination and request cancellation support.
+
+### Function Signature
+
+```javascript
+async function searchAnimeWithText(searchQuery, page, signal = null)
+```
+
+### Parameters
+
+<ParamField path="searchQuery" type="string" required>
+  The search text to query anime titles
+</ParamField>
+
+<ParamField path="page" type="number" required>
+  The page number for pagination (starts at 1)
+</ParamField>
+
+<ParamField path="signal" type="AbortSignal | null" default="null">
+  Optional AbortSignal to cancel the request. Useful for debouncing search inputs.
+</ParamField>
+
+### Returns
+
+<ResponseField name="success" type="boolean">
+  Indicates if the request was successful
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  <Expandable title="SearchAnimeDetail object">
+    <ResponseField name="currentPage" type="number">
+      Current page number
+    </ResponseField>
+
+    <ResponseField name="foundPages" type="number">
+      Total number of pages available
+    </ResponseField>
+
+    <ResponseField name="hasNextPage" type="boolean">
+      Whether there are more pages available
+    </ResponseField>
+
+    <ResponseField name="nextPage" type="number | null">
+      Next page number, or null if none
+    </ResponseField>
+
+    <ResponseField name="previousPage" type="number | null">
+      Previous page number, or null if none
+    </ResponseField>
+
+    <ResponseField name="media" type="object[]">
+      Array of anime matching the search query
+      <Expandable title="MediaAnime properties">
+        <ResponseField name="title" type="string">
+          Anime title
+        </ResponseField>
+
+        <ResponseField name="slug" type="string">
+          Unique slug identifier
+        </ResponseField>
+
+        <ResponseField name="cover" type="string">
+          Cover image URL
+        </ResponseField>
+
+        <ResponseField name="synopsis" type="string">
+          Short description
+        </ResponseField>
+
+        <ResponseField name="type" type="string">
+          Anime type (TV, Movie, etc.)
+        </ResponseField>
+
+        <ResponseField name="rating" type="string">
+          Rating or score
+        </ResponseField>
+
+        <ResponseField name="url" type="string">
+          External URL
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Special Behavior
+
+<Note>
+  When a request is cancelled using the `signal` parameter, the function returns `undefined` instead of throwing an error. This allows for clean debouncing in search inputs.
+</Note>
+
+### Usage Examples
+
+<CodeGroup>
+
+```javascript search.js
+import { searchAnimeWithText } from "../services/animeService.js";
+
+async function initializeAnimeSearchPage() {
+    try {
+        const { query, page } = extractQueryFromURL();
+
+        if (!query) {
+            displayErrorMessage('No has ingresado ningún anime para buscar');
+            return;
+        }
+
+        const animes = await searchAnimeWithText(query, page);
+
+        if (animes.error) {
+            displayErrorMessage('No se ha podido encontrar el anime especificado');
+            return;
+        }
+
+        const { currentPage, foundPages } = animes.data; 
+
+        renderAnimeCards(animes.data.media, sectionAnimes);
+        renderPagination(currentPage, foundPages, query, sectionNav);
+
+    } catch (error) {
+        displayErrorMessage('Error al cargar el contenido. Intenta recargar la página.');
+    }
+}
+```
+
+```javascript search.js (with AbortSignal)
+import { searchAnimeWithText } from "../services/animeService.js";
+
+let currentController = null;
+
+async function searchAnime(value, input) {
+    if (value.trim().length === 0) {
+        hideDropdown();
+        return;
+    }
+
+    // Cancel previous request if user is still typing
+    if (currentController) currentController.abort();
+    currentController = new AbortController();
+
+    const animesResponse = await searchAnimeWithText(value, 1, currentController.signal);
+
+    if (input.value.trim().length === 0) {
+        hideDropdown();
+        return;
+    }
+
+    if (!animesResponse || !animesResponse.success) {
+        dropdown.innerHTML = '<p>No se encontraron coincidencias</p>';
+        return;
+    }
+
+    renderDropdown(animesResponse.data.media);
+}
+```
+
+</CodeGroup>
+
+---
+
+## searchAnimeFilter
+
+Searches for anime using advanced filters such as type, genre, status, and ordering.
+
+### Function Signature
+
+```javascript
+async function searchAnimeFilter({ order, types, genres, statuses, page })
+```
+
+### Parameters
+
+<ParamField path="order" type="string" default="'default'">
+  Sorting criteria. Common values:
+  - `"default"` - Default ordering
+  - `"added"` - Sort by recently added
+  - `"updated"` - Sort by recently updated
+</ParamField>
+
+<ParamField path="types" type="string[]" default="[]">
+  Array of anime types to filter by. Valid values:
+  - `"tv"` - TV series
+  - `"movie"` - Movies
+  - `"ova"` - OVA (Original Video Animation)
+  - `"special"` - Special episodes
+</ParamField>
+
+<ParamField path="genres" type="string[]" default="[]">
+  Array of genre names to filter by (e.g., `["Action", "Comedy"]`)
+</ParamField>
+
+<ParamField path="statuses" type="number[]" default="[]">
+  Array of status codes:
+  - `1` - Currently airing
+  - `2` - Finished airing
+  - `3` - Upcoming/Not yet aired
+</ParamField>
+
+<ParamField path="page" type="number" default="1">
+  Page number for pagination
+</ParamField>
+
+### Returns
+
+Returns a `SearchAnimeResponse` object with the same structure as `searchAnimeWithText`.
+
+### Usage Example
+
+<CodeGroup>
+
+```javascript index.js
+import { searchAnimeFilter } from '../services/animeService.js';
+import { renderAnimeCard } from '../components/AnimeCard.js';
+
+async function loadLatestAnimes() {
+    try {
+        const filterOptions = {
+            types: ['tv', 'movie', 'special', 'ova'],
+            order: 'added',
+            genres: [],
+            statuses: [1, 2, 3]
+        };
+
+        const response = await searchAnimeFilter(filterOptions);
+        const section = document.getElementById('latest-animes');
+
+        if (!section) {
+            console.warn('Sección "latest-animes" no encontrada en el DOM');
+            return;
+        }
+
+        if (!response.data || !response.data.media || response.data.media.length === 0) {
+            section.innerHTML = '<p>No hay animes disponibles en este momento.</p>';
+            return;
+        }
+
+        response.data.media.forEach(anime => {
+            const animeCard = renderAnimeCard(
+                anime,
+                anime.type,
+                true
+            );
+            section.appendChild(animeCard);
+        });
+    } catch (error) {
+        displayErrorMessage(`Error al cargar últimos animes: ${error}`);
+    }
+}
+```
+
+</CodeGroup>
+
+<Note>
+  This function uses a POST request to send filter data to the backend. The backend proxy is used instead of the direct anime API endpoint.
+</Note>
+
+---
+
+## searchAnimeWithUrl
+
+Searches for anime using an external URL, useful for scraping or importing anime data from other sources.
+
+### Function Signature
+
+```javascript
+async function searchAnimeWithUrl(searchUrl)
+```
+
+### Parameters
+
+<ParamField path="searchUrl" type="string" required>
+  The external URL to search for anime data
+</ParamField>
+
+### Returns
+
+Returns a `SearchAnimeResponse` object with the same structure as `searchAnimeWithText`.
+
+### Error Response
+
+Returns a `ResponseError` object if the request fails.
+
+### Usage Example
+
+<CodeGroup>
+
+```javascript Example Usage
+import { searchAnimeWithUrl } from '../services/animeService.js';
+
+async function importAnimeFromExternalSource() {
+    const externalUrl = 'https://example-anime-site.com/anime/one-piece';
+    
+    const result = await searchAnimeWithUrl(externalUrl);
+    
+    if (result.error) {
+        console.error('Failed to import anime:', result.message);
+        return;
+    }
+    
+    console.log('Found anime:', result.data.media);
+}
+```
+
+</CodeGroup>
+
+<Note>
+  This method is typically used for backend integration scenarios where you need to fetch anime data from external sources or mirror content from other anime databases.
+</Note>

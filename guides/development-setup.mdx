@@ -1,0 +1,258 @@
+---
+title: Development Setup
+description: Set up your local development environment for AnimeAho Client
+---
+
+This guide walks you through setting up a local development environment for the AnimeAho Client project.
+
+## Overview
+
+AnimeAho Client is a **vanilla JavaScript** anime streaming web application with zero build steps. It uses ES6 modules and runs directly in the browser with a simple web server.
+
+<Note>
+  No build tools, bundlers, or package managers required! This keeps the setup incredibly simple.
+</Note>
+
+## Prerequisites
+
+Before you begin, ensure you have:
+
+- A modern web browser (Chrome, Firefox, Safari, or Edge)
+- A local web server (see options below)
+- A text editor or IDE
+
+## Installation
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone <repository-url>
+    cd animeaho-client
+    ```
+  </Step>
+
+  <Step title="Start a local web server">
+    Choose one of the following methods to serve the application:
+
+    <CodeGroup>
+      ```bash Python (Built-in)
+      # Python 3
+      python -m http.server 8000
+      
+      # Python 2
+      python -m SimpleHTTPServer 8000
+      ```
+
+      ```bash Node.js (http-server)
+      # Install globally
+      npm install -g http-server
+      
+      # Run server
+      http-server -p 8000
+      ```
+
+      ```bash PHP (Built-in)
+      php -S localhost:8000
+      ```
+
+      ```bash VS Code Extension
+      # Install "Live Server" extension
+      # Right-click index.html > "Open with Live Server"
+      ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Open in browser">
+    Navigate to `http://localhost:8000` in your web browser.
+  </Step>
+</Steps>
+
+<Warning>
+  The application **must** be served via HTTP/HTTPS, not opened directly as a file (`file://`) due to ES6 module and CORS restrictions.
+</Warning>
+
+## Project Structure
+
+Understanding the project structure helps you navigate the codebase:
+
+```plaintext
+animeaho-client/
+├── index.html              # Homepage
+├── anime.html              # Anime detail page
+├── watch.html              # Video player page
+├── browse.html             # Browse/filter page
+├── search.html             # Search results page
+├── favorites.html          # User favorites
+├── register.html           # Registration page
+├── 404.html                # Error page
+├── css/
+│   ├── pages.css          # Global styles & CSS variables
+│   ├── index.css          # Homepage-specific styles
+│   ├── anime.css          # Anime detail page styles
+│   ├── watch.css          # Video player styles
+│   ├── search.css         # Search page styles
+│   ├── browse.css         # Browse page styles
+│   ├── auth.css           # Authentication styles
+│   ├── components.css     # Shared component styles
+│   └── responsive.css     # Media queries
+├── js/
+│   ├── components/        # Reusable UI components
+│   ├── config/            # API endpoints & constants
+│   ├── models/            # Data models
+│   ├── pages/             # Page initialization scripts
+│   ├── services/          # API service layer
+│   └── utils/             # Helper functions
+└── assets/
+    ├── images/            # Logo, banners
+    └── icons/             # Favicon, icons
+```
+
+## Key Directories
+
+### `/js/pages/`
+
+Page initialization scripts that run when the DOM loads:
+
+```javascript
+// Example from js/pages/index.js
+import { getAiringAnimes, getLatestEpisodes } from '../services/animeService.js';
+import { renderAnimeCard } from '../components/AnimeCard.js';
+
+async function initializeHomePage() {
+    await loadAiringAnimes();
+    await loadLatestEpisodes();
+    await loadLatestAnimes();
+}
+
+document.addEventListener('DOMContentLoaded', initializeHomePage);
+```
+
+### `/js/components/`
+
+Reusable UI components that render HTML elements:
+
+```javascript
+// Example from js/components/AnimeCard.js
+export function renderAnimeCard(anime, badgeText = null, isDetailView = true) {
+    const article = document.createElement('article');
+    article.className = 'anime-card';
+    // ... component logic
+    return article;
+}
+```
+
+### `/js/services/`
+
+API service layer for HTTP requests:
+
+```javascript
+// Example from js/services/animeService.js
+export async function getAnimeBySlug(animeSlug) {
+    const endpoint = ANIME_API_BASE_URL + ANIME_ENDPOINTS.ANIME_SLUG(animeSlug);
+    const response = await fetch(endpoint);
+    const data = await response.json();
+    return new AnimeBySlugResponse(data);
+}
+```
+
+## API Configuration
+
+The application connects to two APIs configured in `js/config/api.config.js`:
+
+```javascript
+// Public AnimeFlv API
+export const ANIME_API_BASE_URL = 'https://animeflv.ahmedrangel.com';
+
+// AnimeAho Backend (authentication, favorites, comments)
+export const BACKEND_API_BASE_URL = 'https://animeaho-backend.vercel.app/api';
+```
+
+<Tip>
+  To use a different API or local backend, modify these constants in `js/config/api.config.js`.
+</Tip>
+
+## Development Workflow
+
+<Steps>
+  <Step title="Make your changes">
+    Edit HTML, CSS, or JavaScript files in your editor.
+  </Step>
+
+  <Step title="Refresh the browser">
+    Since there's no build step, simply refresh your browser to see changes.
+    
+    <Note>
+      Some web servers like Live Server auto-reload on file changes.
+    </Note>
+  </Step>
+
+  <Step title="Check the console">
+    Open browser DevTools (F12) to check for JavaScript errors or network issues.
+  </Step>
+</Steps>
+
+## Browser DevTools Tips
+
+### Network Tab
+- Monitor API requests to `animeflv.ahmedrangel.com` and `animeaho-backend.vercel.app`
+- Check for failed requests or CORS issues
+- Inspect response payloads
+
+### Console Tab
+- View `console.log()` statements from service functions
+- Check for JavaScript errors
+- Test functions interactively
+
+### Elements Tab
+- Inspect dynamically generated DOM elements
+- Live-edit CSS for quick experiments
+- View applied styles and CSS variables
+
+## Common Issues
+
+<AccordionGroup>
+  <Accordion title="CORS errors when loading modules">
+    **Solution:** Ensure you're serving the app via HTTP/HTTPS, not opening files directly.
+    
+    ```bash
+    # Start a web server instead of opening index.html directly
+    python -m http.server 8000
+    ```
+  </Accordion>
+
+  <Accordion title="API requests failing">
+    **Solution:** Check your network connection and verify API endpoints in `js/config/api.config.js`.
+    
+    Open DevTools Network tab to inspect failed requests.
+  </Accordion>
+
+  <Accordion title="Changes not appearing">
+    **Solution:** Hard refresh the browser to bypass cache:
+    - Windows/Linux: `Ctrl + Shift + R`
+    - Mac: `Cmd + Shift + R`
+  </Accordion>
+
+  <Accordion title="Module not found errors">
+    **Solution:** Verify your import paths are correct and start with `./` or `../`.
+    
+    ```javascript
+    // Correct
+    import { getAnimeBySlug } from '../services/animeService.js';
+    
+    // Incorrect (missing .js extension)
+    import { getAnimeBySlug } from '../services/animeService';
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Styling Customization" icon="palette" href="/guides/styling-customization">
+    Learn how to customize colors, fonts, and layouts
+  </Card>
+  
+  <Card title="Adding Features" icon="code" href="/guides/adding-features">
+    Understand the patterns for building new features
+  </Card>
+</CardGroup>

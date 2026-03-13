@@ -1,0 +1,298 @@
+---
+title: 'Anime Service'
+description: 'Core API service for fetching anime and episode data'
+---
+
+The `animeService.js` module provides all HTTP API functions for interacting with the anime backend. All functions are asynchronous and return either a success response object or a `ResponseError`.
+
+## Import
+
+```javascript
+import {
+  getAnimeBySlug,
+  getEpisodeBySlug,
+  getEpisodeBySlugNumber,
+  getAiringAnimes,
+  getLatestEpisodes,
+  searchAnimeWithText,
+  searchAnimeFilter,
+  searchAnimeWithUrl
+} from './js/services/animeService.js';
+```
+
+## Functions
+
+### getAnimeBySlug
+
+Retrieves complete information about an anime by its slug identifier.
+
+<ParamField path="animeSlug" type="string" required>
+  The unique slug identifier for the anime (e.g., "one-piece")
+</ParamField>
+
+<ResponseField name="return" type="Promise<AnimeBySlugResponse|ResponseError>">
+  Returns anime details including title, synopsis, episodes list, genres, and metadata
+</ResponseField>
+
+```javascript
+const response = await getAnimeBySlug('one-piece');
+if (response.success) {
+  console.log(response.data.title);
+  console.log(response.data.episodes);
+}
+```
+
+<Note>
+  This function constructs the endpoint using `ANIME_API_BASE_URL + ANIME_ENDPOINTS.ANIME_SLUG(animeSlug)`
+</Note>
+
+---
+
+### getEpisodeBySlug
+
+Retrieves episode information using the episode's unique slug.
+
+<ParamField path="episodeSlug" type="string" required>
+  The complete episode slug (e.g., "one-piece-1097")
+</ParamField>
+
+<ResponseField name="return" type="Promise<EpisodeBySlugResponse|ResponseError>">
+  Returns episode data including video sources, anime information, and episode number
+</ResponseField>
+
+```javascript
+const episode = await getEpisodeBySlug('one-piece-1097');
+if (episode.success) {
+  console.log(episode.data.number);
+  console.log(episode.data.anime);
+}
+```
+
+---
+
+### getEpisodeBySlugNumber
+
+Retrieves an episode using the anime slug and episode number.
+
+<ParamField path="animeSlug" type="string" required>
+  The anime's slug identifier
+</ParamField>
+
+<ParamField path="episodeNumber" type="number" required>
+  The episode number to retrieve
+</ParamField>
+
+<ResponseField name="return" type="Promise<EpisodeBySlugNumberResponse|ResponseError>">
+  Returns episode data for the specified episode number
+</ResponseField>
+
+```javascript
+const episode = await getEpisodeBySlugNumber('one-piece', 1097);
+if (episode.success) {
+  console.log(episode.data);
+}
+```
+
+<Tip>
+  This is useful for building navigation between episodes when you know the anime slug and want to fetch next/previous episodes
+</Tip>
+
+---
+
+### getAiringAnimes
+
+Fetches the list of currently airing anime series.
+
+<ResponseField name="return" type="Promise<AiringAnimesResponse|ResponseError>">
+  Returns array of anime currently being broadcast
+</ResponseField>
+
+```javascript
+const airing = await getAiringAnimes();
+if (airing.success) {
+  airing.data.forEach(anime => {
+    console.log(anime.title);
+  });
+}
+```
+
+---
+
+### getLatestEpisodes
+
+Fetches the most recently released episodes across all anime.
+
+<ResponseField name="return" type="Promise<LatestEpisodesResponse|ResponseError>">
+  Returns array of the latest episode releases
+</ResponseField>
+
+```javascript
+const latest = await getLatestEpisodes();
+if (latest.success) {
+  latest.data.forEach(episode => {
+    console.log(`${episode.anime.title} - Episode ${episode.number}`);
+  });
+}
+```
+
+---
+
+### searchAnimeWithText
+
+Searches for anime by text query with pagination and cancellation support.
+
+<ParamField path="searchQuery" type="string" required>
+  The search text to query
+</ParamField>
+
+<ParamField path="page" type="number" required>
+  Page number for pagination
+</ParamField>
+
+<ParamField path="signal" type="AbortSignal|null" default="null">
+  Optional AbortSignal to cancel the request
+</ParamField>
+
+<ResponseField name="return" type="Promise<SearchAnimeResponse|ResponseError|undefined>">
+  Returns search results with matched anime, or undefined if aborted
+</ResponseField>
+
+```javascript
+const controller = new AbortController();
+
+const results = await searchAnimeWithText('naruto', 1, controller.signal);
+
+if (results && results.success) {
+  console.log(results.data.media);
+}
+
+// Cancel the request if needed
+controller.abort();
+```
+
+<Note>
+  When a request is aborted via `AbortSignal`, the function returns `undefined` and does not throw an error
+</Note>
+
+---
+
+### searchAnimeFilter
+
+Searches for anime using advanced filtering options including types, genres, and statuses.
+
+<ParamField path="options" type="object">
+  Filter options object
+</ParamField>
+
+<ParamField path="options.order" type="string" default="default">
+  Sort order criteria for results
+</ParamField>
+
+<ParamField path="options.types" type="string[]" default="[]">
+  Array of anime types to filter (e.g., ['tv', 'movie', 'ova', 'special'])
+</ParamField>
+
+<ParamField path="options.genres" type="string[]" default="[]">
+  Array of genre names to filter by
+</ParamField>
+
+<ParamField path="options.statuses" type="number[]" default="[]">
+  Array of status codes: 1 (airing), 2 (finished), 3 (upcoming)
+</ParamField>
+
+<ParamField path="options.page" type="number" default="1">
+  Page number for pagination
+</ParamField>
+
+<ResponseField name="return" type="Promise<SearchAnimeResponse|ResponseError>">
+  Returns filtered search results
+</ResponseField>
+
+<CodeGroup>
+```javascript Basic Usage
+const results = await searchAnimeFilter({
+  order: 'default',
+  page: 1
+});
+```
+
+```javascript With Filters
+const results = await searchAnimeFilter({
+  order: 'rating',
+  types: ['tv', 'movie'],
+  genres: ['Action', 'Adventure'],
+  statuses: [1, 2],
+  page: 1
+});
+
+if (results.success) {
+  console.log(results.data.media);
+}
+```
+</CodeGroup>
+
+<Tip>
+  This function sends a POST request to the backend proxy endpoint with the filter criteria
+</Tip>
+
+---
+
+### searchAnimeWithUrl
+
+Searches for anime using an external URL (proxy search).
+
+<ParamField path="searchUrl" type="string" required>
+  The external URL to search from
+</ParamField>
+
+<ResponseField name="return" type="Promise<SearchAnimeResponse|ResponseError>">
+  Returns search results from the URL
+</ResponseField>
+
+```javascript
+const url = 'https://example.com/anime-list?page=2';
+const results = await searchAnimeWithUrl(url);
+
+if (results.success) {
+  console.log(results.data.media);
+}
+```
+
+---
+
+## Error Handling
+
+All service functions follow a consistent error handling pattern:
+
+```javascript
+const response = await getAnimeBySlug('invalid-slug');
+
+if (!response.success) {
+  console.error(response.message);
+  console.error(response.statusCode);
+  console.error(response.url);
+}
+```
+
+<Card title="ResponseError Structure" icon="triangle-exclamation">
+  When an error occurs, functions return a `ResponseError` object with:
+  - `data: null`
+  - `error: true`
+  - `message: string` - Error description
+  - `statusCode: number` - HTTP status code (0 for network errors)
+  - `url: string` - The endpoint that failed
+</Card>
+
+## Response Models
+
+All success responses are wrapped in typed model classes:
+
+- `AnimeBySlugResponse` - Full anime details
+- `EpisodeBySlugResponse` - Episode details by slug
+- `EpisodeBySlugNumberResponse` - Episode details by number
+- `AiringAnimesResponse` - List of airing anime
+- `LatestEpisodesResponse` - Latest episodes list
+- `SearchAnimeResponse` - Search results with pagination
+- `ResponseError` - Error response
+
+All response models include error handling and type validation to ensure data consistency across the application.

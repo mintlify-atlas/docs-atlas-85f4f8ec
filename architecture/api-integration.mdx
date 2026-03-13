@@ -1,0 +1,624 @@
+---
+title: API Integration
+description: Learn how AnimeAho Client integrates with external APIs for anime data and user features
+---
+
+AnimeAho Client integrates with two distinct API services to provide a complete anime streaming experience. This guide explains the API architecture, configuration, and implementation patterns.
+
+## Dual-API Architecture
+
+<CardGroup cols={2}>
+  <Card title="AnimeFlv Public API" icon="database">
+    **Anime Catalog Provider**
+    
+    Provides anime metadata, episodes, streaming links, and search functionality
+    
+    `https://animeflv.ahmedrangel.com`
+  </Card>
+  <Card title="AnimeAho Backend API" icon="server">
+    **Custom Backend Services**
+    
+    Handles authentication, user favorites, comments, and proxy operations
+    
+    `https://animeaho-backend.vercel.app/api`
+  </Card>
+</CardGroup>
+
+<Note>
+  This separation allows the client to leverage an established anime data source while maintaining custom user-centric features.
+</Note>
+
+## API Configuration
+
+All API endpoints are centralized in `js/config/api.config.js` for easy maintenance and environment switching.
+
+### Base URLs
+
+```javascript js/config/api.config.js
+// API pública de AnimeFlv
+export const ANIME_API_BASE_URL = 'https://animeflv.ahmedrangel.com';
+
+// API backend de AnimeAho (proxy y autenticación)
+export const BACKEND_API_BASE_URL = 'https://animeaho-backend.vercel.app/api';
+```
+
+### AnimeFlv Endpoints
+
+```javascript js/config/api.config.js
+export const ANIME_ENDPOINTS = {
+    ANIME_SLUG: (slug) => `/api/anime/${slug}`,
+    EPISODE_SLUG: (slug) => `/api/anime/episode/${slug}`,
+    EPISODE_SLUG_NUMER: (slug, number) => `/api/anime/${slug}/episode/${number}`,
+    LIST_ANIMES_ON_AIR: '/api/list/animes-on-air',
+    LATEST_EPISODES: '/api/list/latest-episodes',
+    SEARCH_ANIME: '/api/search',
+    SEARCH_BY_URL: '/api/search/by-url'
+};
+```
+
+### AnimeAho Backend Endpoints
+
+```javascript js/config/api.config.js
+export const BACKEND_ENDPOINTS = {
+    // Búsqueda por proxy
+    PROXY_SEARCH_BY_FILTER: '/proxy/anime/search-filter',
+    PROXY_SEARCH_BY_URL: '/proxy/search/by-url',
+
+    // Autenticación
+    LOGIN: '/auth/login',
+    REGISTER: '/auth/register',
+    LOGOUT: '/auth/logout',
+    VERIFY_TOKEN: '/auth/verify',
+
+    // Perfil de usuario
+    GET_PROFILE: '/user/profile',
+    UPDATE_PROFILE: '/user/profile',
+
+    // Favoritos
+    GET_FAVORITES: '/favorites',
+    ADD_FAVORITE: '/favorites',
+    REMOVE_FAVORITE: (id) => `/favorites/${id}`,
+    CHECK_FAVORITE: (animeId) => `/favorites/check/${animeId}`,
+
+    // Comentarios
+    GET_COMMENTS: (animeId, episodeId) => `/comments/${animeId}/${episodeId}`,
+    ADD_COMMENT: '/comments',
+    UPDATE_COMMENT: (id) => `/comments/${id}`,
+    DELETE_COMMENT: (id) => `/comments/${id}`
+};
+```
+
+<Tip>
+  Endpoint functions like `ANIME_SLUG(slug)` and `GET_COMMENTS(animeId, episodeId)` provide type-safe, reusable URL builders.
+</Tip>
+
+## Service Layer Implementation
+
+The service layer (`js/services/`) abstracts all API communication using consistent patterns.
+
+### Standard Service Pattern
+
+Every service function follows this structure:
+
+<Steps>
+  <Step title="Construct Endpoint URL">
+    Combine base URL with endpoint path
+  </Step>
+  <Step title="Execute Fetch Request">
+    Make HTTP request with appropriate method and headers
+  </Step>
+  <Step title="Parse Response">
+    Convert response to JSON
+  </Step>
+  <Step title="Validate Response">
+    Check HTTP status and response structure
+  </Step>
+  <Step title="Transform Data">
+    Wrap response in model classes
+  </Step>
+  <Step title="Handle Errors">
+    Return `ResponseError` on failure
+  </Step>
+</Steps>
+
+### GET Request Example
+
+```javascript js/services/animeService.js
+import { ANIME_API_BASE_URL, ANIME_ENDPOINTS } from "../config/api.config.js";
+import { AnimeBySlugResponse, ResponseError } from "../models/Anime.js";
+
+/**
+ * Obtiene información completa de un anime por su slug.
+ *
+ * @async
+ * @param {string} animeSlug - Slug del anime
+ * @returns {Promise<AnimeBySlugResponse|ResponseError>}
+ */
+export async function getAnimeBySlug(animeSlug) {
+    const endpoint = ANIME_API_BASE_URL + ANIME_ENDPOINTS.ANIME_SLUG(animeSlug);
+    try {
+        const response = await fetch(endpoint);
+        const data = await response.json();
+        if (!response.ok) return new ResponseError(data);
+        if (!data.success) return new ResponseError(data);
+        return new AnimeBySlugResponse(data);
+    } catch (error) {
+        console.error("Error al obtener anime:", error);
+        return new ResponseError({
+            data: null, error: true,
+            message: error.message || "Error de conexión",
+            statusCode: 0, url: endpoint
+        });
+    }
+}
+```
+
+### POST Request Example
+
+```javascript js/services/animeService.js
+/**
+ * Busca animes aplicando filtros avanzados.
+ *
+ * @async
+ * @param {Object} options - Opciones de filtrado
+ * @param {string} [options.order='default'] - Criterio de ordenamiento
+ * @param {string[]} [options.types=[]] - Tipos de anime (tv, movie, ova, special)
+ * @param {string[]} [options.genres=[]] - Géneros a filtrar
+ * @param {number[]} [options.statuses=[]] - Estados del anime
+ * @param {number} [options.page=1] - Número de página
+ * @returns {Promise<SearchAnimeResponse|ResponseError>}
+ */
+export async function searchAnimeFilter({
+    order = 'default',
+    types = [],
+    genres = [],
+    statuses = [],
+    page = 1
+} = {}) {
+    const params = new URLSearchParams({ order, page });
+    const endpoint = `${BACKEND_API_BASE_URL}${BACKEND_ENDPOINTS.PROXY_SEARCH_BY_FILTER}?${params}`;
+    try {
+        const requestBody = { order, types, genres, statuses, page };
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestBody)
+        });
+        const data = await response.json();
+        if (!response.ok) return new ResponseError(data);
+        if (!data.success) return new ResponseError(data);
+        return new SearchAnimeResponse(data);
+    } catch (error) {
+        console.error("Error al buscar con filtros:", error);
+        return new ResponseError({
+            data: null, error: true,
+            message: error.message || "Error de conexión",
+            statusCode: 0, url: endpoint
+        });
+    }
+}
+```
+
+<Note>
+  Notice how both functions return `ResponseError` instead of throwing exceptions. This allows calling code to handle errors gracefully without try-catch blocks.
+</Note>
+
+## Response Model Transformation
+
+Raw API responses are transformed into typed JavaScript objects through model classes.
+
+### Response Wrapper Pattern
+
+```javascript js/models/Anime.js
+export class AnimeBySlugResponse {
+    constructor(data) {
+        this.success = data.success
+        this.data = data.data ? new AnimeDetail(data.data) : null
+    }
+}
+
+class AnimeDetail {
+    constructor(data) {
+        this.alternativeTitles = data.alternative_titles || []
+        this.cover = data.cover || ''
+        this.episode = (data.episodes || []).map(episode => new AnimeEpisodeItem(episode))
+        this.genres = data.genres || []
+        this.rating = data.rating || ''
+        this.status = data.status || ''
+        this.synopsis = data.synopsis || ''
+        this.title = data.title || ''
+        this.type = data.type || ''
+        this.url = data.url || ''
+        this.nextAiringEpisode = data.next_airing_episode || null
+        this.related = (data.related || []).map(related => new RelatedAnime(related))
+    }
+}
+
+class AnimeEpisodeItem {
+    constructor(episodeData) {
+        this.number = episodeData.number || 0
+        this.slug = episodeData.slug || ''
+        this.url = episodeData.url || ''
+    }
+}
+```
+
+### Error Response Model
+
+```javascript js/models/Anime.js
+export class ResponseError {
+    constructor(data) {
+        this.data = data.data ? new DataError(data) : null
+        this.error = data.error
+        this.message = data.message
+        this.statusCode = data.statusCode
+        this.url = data.url
+    }
+}
+
+class DataError {
+    constructor(data) {
+        this.error = data.error
+        this.success = data.success
+    }
+}
+```
+
+<Accordion title="Why Use Response Wrappers?">
+
+**Benefits of the Response Wrapper Pattern:**
+
+1. **Default Values** - Prevents null/undefined errors with fallback values (`|| []`, `|| ''`)
+2. **Type Safety** - Ensures consistent data structure across the app
+3. **Nested Transformation** - Automatically transforms nested objects (episodes, related animes)
+4. **API Versioning** - Isolates API changes to model classes only
+5. **Documentation** - Model structure serves as inline API documentation
+
+</Accordion>
+
+## Advanced Features
+
+### Request Cancellation (AbortController)
+
+Search requests support cancellation to avoid race conditions:
+
+```javascript js/services/animeService.js
+/**
+ * Busca animes por texto con soporte de paginación y cancelación.
+ *
+ * @async
+ * @param {string} searchQuery - Texto de búsqueda
+ * @param {number} page - Número de página
+ * @param {AbortSignal|null} [signal=null] - Signal para cancelar la petición
+ * @returns {Promise<SearchAnimeResponse|ResponseError|undefined>}
+ */
+export async function searchAnimeWithText(searchQuery, page, signal = null) {
+    const params = new URLSearchParams({ query: searchQuery, page });
+    const endpoint = `${ANIME_API_BASE_URL}${ANIME_ENDPOINTS.SEARCH_ANIME}?${params}`;
+    try {
+        const response = await fetch(endpoint, { signal });
+        const data = await response.json();
+        if (!response.ok) return new ResponseError(data);
+        if (!data.success) return new ResponseError(data);
+        return new SearchAnimeResponse(data);
+    } catch (error) {
+        if (error.name === 'AbortError') return; // ← ignora cancelaciones
+        console.error("Error al buscar anime:", error);
+        return new ResponseError({
+            data: null, error: true,
+            message: error.message || "Error de conexión",
+            statusCode: 0, url: endpoint
+        });
+    }
+}
+```
+
+**Usage Example:**
+
+```javascript
+let abortController = new AbortController();
+
+// Cancel previous request when user types again
+function handleSearchInput(query) {
+    abortController.abort();
+    abortController = new AbortController();
+    
+    searchAnimeWithText(query, 1, abortController.signal)
+        .then(results => displayResults(results));
+}
+```
+
+<Tip>
+  AbortController is essential for autocomplete/live search features to prevent displaying outdated results.
+</Tip>
+
+### URL Parameter Building
+
+Complex queries use `URLSearchParams` for proper encoding:
+
+```javascript
+const params = new URLSearchParams({ 
+    query: searchQuery, 
+    page: page 
+});
+const endpoint = `${ANIME_API_BASE_URL}${ANIME_ENDPOINTS.SEARCH_ANIME}?${params}`;
+// Result: https://animeflv.ahmedrangel.com/api/search?query=naruto&page=1
+```
+
+### Authentication Headers
+
+Protected endpoints include authentication tokens:
+
+```javascript
+const token = localStorage.getItem('authToken');
+
+const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify(requestData)
+});
+```
+
+## API Response Handling in Pages
+
+Page controllers consume service functions and handle success/error cases:
+
+```javascript js/pages/index.js
+import { getLatestEpisodes } from '../services/animeService.js';
+import { renderAnimeCard } from '../components/AnimeCard.js';
+import { displayErrorMessage } from '../utils/errorHandler.js';
+
+async function loadLatestEpisodes() {
+    try {
+        const response = await getLatestEpisodes();
+        const section = document.getElementById('latest-episodes');
+
+        if (!section) {
+            console.warn('Sección "latest-episodes" no encontrada en el DOM');
+            return;
+        }
+
+        // Handle error response
+        if (!response.data || response.data.length === 0) {
+            section.innerHTML = '<p>No hay episodios recientes disponibles.</p>';
+            return;
+        }
+
+        // Render success data
+        response.data.forEach(episode => {
+            const episodeCard = renderAnimeCard(
+                episode,
+                `Episodio: ${episode.number}`,
+                false
+            );
+            episodeCard.classList.add('anime-card--episode');
+            section.appendChild(episodeCard);
+        });
+    } catch (error) {
+        console.error('Error al cargar últimos episodios:', error);
+        displayErrorMessage('No se pudieron cargar los episodios.');
+    }
+}
+```
+
+<Note>
+  The pattern of checking `response.data` existence works because `ResponseError` sets `data` to `null`, while successful responses populate it.
+</Note>
+
+## API Usage Examples
+
+### Fetching Anime Details
+
+<CodeGroup>
+
+```javascript Basic Usage
+import { getAnimeBySlug } from './services/animeService.js';
+
+const response = await getAnimeBySlug('one-piece');
+
+if (response.error) {
+    console.error(`Error: ${response.message}`);
+    return;
+}
+
+console.log(`Title: ${response.data.title}`);
+console.log(`Episodes: ${response.data.episode.length}`);
+console.log(`Genres: ${response.data.genres.join(', ')}`);
+```
+
+```javascript With Error Handling
+import { getAnimeBySlug } from './services/animeService.js';
+import { handleAnimeNotFound } from './utils/errorHandler.js';
+
+async function loadAnimeDetails(slug) {
+    const response = await getAnimeBySlug(slug);
+    
+    if (response.error) {
+        if (response.statusCode === 404) {
+            handleAnimeNotFound();
+        } else {
+            displayErrorMessage(response.message);
+        }
+        return;
+    }
+    
+    renderAnimeDetails(response.data);
+}
+```
+
+</CodeGroup>
+
+### Searching with Filters
+
+```javascript js/pages/browse.js
+import { searchAnimeFilter } from '../services/animeService.js';
+
+const filterOptions = {
+    types: ['tv', 'movie'],           // TV shows and movies only
+    order: 'rating',                  // Sort by rating
+    genres: ['accion', 'aventura'],   // Action and Adventure genres
+    statuses: [1, 2],                 // Airing and Finished
+    page: 1
+};
+
+const response = await searchAnimeFilter(filterOptions);
+
+if (response.data && response.data.media) {
+    response.data.media.forEach(anime => {
+        const card = renderAnimeCard(anime, anime.type, true);
+        container.appendChild(card);
+    });
+    
+    // Handle pagination
+    const { currentPage, foundPages, hasNextPage } = response.data;
+    renderPagination(currentPage, foundPages, hasNextPage);
+}
+```
+
+### Loading Episode Video
+
+```javascript js/pages/watch.js
+import { getEpisodeBySlug } from '../services/animeService.js';
+import { renderVideoPlayer } from '../components/VideoPlayer.js';
+
+const episodeSlug = new URLSearchParams(window.location.search).get('slug');
+const response = await getEpisodeBySlug(episodeSlug);
+
+if (response.error) {
+    handleEpisodeNotFound();
+    return;
+}
+
+const episodeData = response.data;
+renderVideoPlayer(
+    episodeData,
+    prevEpisodeSlug,
+    nextEpisodeSlug,
+    animeSlug
+);
+```
+
+## API Error Handling Strategy
+
+<CardGroup cols={2}>
+  <Card title="Service Level">
+    **Return Error Objects**
+    
+    Services return `ResponseError` instances instead of throwing exceptions
+  </Card>
+  <Card title="Page Level">
+    **Check Response Validity**
+    
+    Pages check for `.error` property or null `.data` before rendering
+  </Card>
+  <Card title="UI Level">
+    **Display User-Friendly Messages**
+    
+    Error handlers show localized messages to users
+  </Card>
+  <Card title="Console Logging">
+    **Developer Debugging**
+    
+    All errors logged to console with endpoint URLs for debugging
+  </Card>
+</CardGroup>
+
+### Error Flow Example
+
+```javascript
+// 1. Service detects error
+if (!response.ok) return new ResponseError(data);
+
+// 2. Page checks for error
+const response = await getAnimeBySlug(slug);
+if (response.error) {
+    // 3. UI displays user message
+    displayErrorMessage('No se pudo cargar el anime');
+    
+    // 4. Console logs technical details
+    console.error(`Failed to fetch ${slug}: ${response.message}`);
+}
+```
+
+## Performance Considerations
+
+### Lazy Loading
+
+Anime images use native lazy loading:
+
+```javascript
+image.loading = 'lazy';
+```
+
+### Request Debouncing
+
+Search inputs debounce API calls to reduce server load:
+
+```javascript
+let debounceTimer;
+const DEBOUNCE_DELAY = 300;
+
+input.addEventListener('input', (e) => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+        searchAnimeWithText(e.target.value, 1);
+    }, DEBOUNCE_DELAY);
+});
+```
+
+### Pagination
+
+Large datasets use pagination to limit response size:
+
+```javascript
+const ITEMS_PER_PAGE = 20;
+
+const response = await searchAnimeFilter({
+    order: 'default',
+    page: currentPage,
+    // ... other filters
+});
+
+// Response includes pagination metadata
+const { currentPage, foundPages, hasNextPage, nextPage, previousPage } = response.data;
+```
+
+## Testing API Endpoints
+
+You can test individual service functions in the browser console:
+
+```javascript
+// Import service (in browser console on site)
+import { getAnimeBySlug } from './js/services/animeService.js';
+
+// Test endpoint
+const result = await getAnimeBySlug('naruto');
+console.log(result);
+
+// Check for errors
+if (result.error) {
+    console.error('API Error:', result.message);
+} else {
+    console.log('Success:', result.data.title);
+}
+```
+
+<Tip>
+  Use the **Network tab** in browser DevTools to inspect actual HTTP requests, responses, and timing.
+</Tip>
+
+---
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Architecture Overview" icon="sitemap" href="/architecture/overview">
+    Understand the overall architectural patterns
+  </Card>
+  <Card title="Project Structure" icon="folder-tree" href="/architecture/project-structure">
+    Explore the codebase organization
+  </Card>
+</CardGroup>

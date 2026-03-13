@@ -1,0 +1,344 @@
+---
+title: 'AnimeDetail'
+description: 'Comprehensive anime detail page renderer with synopsis, genres, ratings, episodes, and related content'
+---
+
+## Overview
+
+The AnimeDetail component renders a complete anime detail page including cover image, title, type, alternative titles, synopsis, genres, related anime, star ratings, status indicators, next episode information, and a searchable episode list.
+
+## Main Function
+
+### renderAnimeDetail()
+
+Orchestrates the rendering of all anime detail sections.
+
+<ParamField path="animeData" type="Object" required>
+  Complete anime data object
+  
+  <Expandable title="properties">
+    <ResponseField name="cover" type="string" required>
+      URL of the anime cover image
+    </ResponseField>
+    
+    <ResponseField name="title" type="string" required>
+      Main title of the anime
+    </ResponseField>
+    
+    <ResponseField name="type" type="string" required>
+      Anime type (TV, Movie, OVA, ONA, Special, etc.)
+    </ResponseField>
+    
+    <ResponseField name="alternativeTitles" type="Array<string>" required>
+      List of alternative titles (English, Japanese, etc.)
+    </ResponseField>
+    
+    <ResponseField name="synopsis" type="string" required>
+      Anime synopsis/description
+    </ResponseField>
+    
+    <ResponseField name="genres" type="Array<string>" required>
+      List of genre names
+    </ResponseField>
+    
+    <ResponseField name="related" type="Array<Object>" required>
+      Related anime list
+      
+      <Expandable title="related anime object">
+        <ResponseField name="title" type="string">
+          Title of related anime
+        </ResponseField>
+        <ResponseField name="relation" type="string">
+          Relation type (Precuela, Secuela, etc.)
+        </ResponseField>
+        <ResponseField name="slug" type="string">
+          Slug for navigation
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    
+    <ResponseField name="rating" type="string | number" required>
+      Rating score (0-5)
+    </ResponseField>
+    
+    <ResponseField name="status" type="string" required>
+      Anime status (Airing, Completed, Upcoming, etc.)
+    </ResponseField>
+    
+    <ResponseField name="nextAiringEpisode" type="string | null" required>
+      Date of next episode or null if not applicable
+    </ResponseField>
+    
+    <ResponseField name="episode" type="Array<Object>" required>
+      List of episodes
+      
+      <Expandable title="episode object">
+        <ResponseField name="number" type="number">
+          Episode number
+        </ResponseField>
+        <ResponseField name="slug" type="string">
+          Episode slug for navigation
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+## Usage Example
+
+```javascript
+import { renderAnimeDetail } from './components/AnimeDetail.js';
+
+const animeData = {
+  cover: 'https://cdn.example.com/one-piece.jpg',
+  title: 'One Piece',
+  type: 'TV',
+  alternativeTitles: ['ワンピース', 'One Piece: The Series'],
+  synopsis: 'Monkey D. Luffy sets sail to find the legendary One Piece...',
+  genres: ['Action', 'Adventure', 'Fantasy', 'Shounen'],
+  related: [
+    { 
+      title: 'One Piece Film: Red', 
+      relation: 'Película', 
+      slug: 'one-piece-film-red' 
+    }
+  ],
+  rating: '4.8',
+  status: 'Airing',
+  nextAiringEpisode: '2024-03-17',
+  episode: [
+    { number: 1, slug: 'one-piece-1' },
+    { number: 2, slug: 'one-piece-2' }
+  ]
+};
+
+renderAnimeDetail(animeData);
+```
+
+## DOM Requirements
+
+The component expects these elements in the HTML:
+
+```html
+<div id="anime-cover"></div>
+<div id="anime-title"></div>
+<div id="anime-type"></div>
+<div id="anime-description"></div>
+<div id="anime-relations"></div>
+<div id="anime-genres"></div>
+<div id="anime-popularity"></div>
+<div id="anime-status"></div>
+<div id="anime-next"></div>
+<div id="anime-list"></div>
+<select id="episodes-sort"></select>
+```
+
+## Helper Functions
+
+### createRatingStar()
+
+Creates an SVG star element with partial fill based on rating.
+
+<ParamField path="position" type="number" required>
+  Star position (1-5)
+</ParamField>
+
+<ParamField path="ratingValue" type="number" required>
+  Total rating score (0-5)
+</ParamField>
+
+**Returns:** `SVGSVGElement` - Star with gradient fill
+
+```javascript
+// Example: Rating of 4.5
+// Star 1-4: Fully filled (100%)
+// Star 5: Half filled (50%)
+const star5 = createRatingStar(5, 4.5); // 50% filled star
+```
+
+### createStatusIcon()
+
+Generates status icon and text based on anime status.
+
+<ParamField path="statusText" type="string" required>
+  Status text (Airing, Completed, Upcoming, etc.)
+</ParamField>
+
+**Returns:** `{ statusIcon: HTMLElement, statusText: HTMLElement }`
+
+**Supported Statuses:**
+- **Airing** / En emisión → Play icon (blue)
+- **Completed** / Finalizado → Checkmark icon (green)
+- **Upcoming** / Próximamente → Clock icon (amber)
+
+## Episode Search Feature
+
+The component includes episode search functionality:
+
+```javascript
+// Search for episode by number
+const searchInput = document.querySelector('.main__episodes-search-input');
+const searchButton = document.querySelector('.main__episodes-search-btn');
+
+searchButton.addEventListener('click', () => {
+  const episodeNumber = parseInt(searchInput.value);
+  // Filters and displays matching episode
+});
+```
+
+## Features
+
+<CardGroup cols={2}>
+  <Card title="Star Ratings" icon="star">
+    Visual rating system with partial fill for decimal scores
+  </Card>
+  
+  <Card title="Status Icons" icon="circle-info">
+    Color-coded SVG icons for anime status (Airing, Completed, Upcoming)
+  </Card>
+  
+  <Card title="Episode Search" icon="magnifying-glass">
+    Search episodes by number with instant filtering
+  </Card>
+  
+  <Card title="Genre Links" icon="tags">
+    Clickable genre tags that navigate to filtered browse pages
+  </Card>
+</CardGroup>
+
+## Star Rating System
+
+The rating system displays 5 stars with partial fills:
+
+```javascript
+// Rating: 4.5
+// Star 1: 100% filled
+// Star 2: 100% filled
+// Star 3: 100% filled
+// Star 4: 100% filled
+// Star 5: 50% filled
+```
+
+<Note>
+  Stars use SVG gradients and clip paths for precise partial fills. The calculation ensures smooth visual representation of decimal ratings.
+</Note>
+
+## HTML Output Examples
+
+### Genre Links
+
+```html
+<div id="anime-genres">
+  <a class="main__anime-genre" 
+     href="./browse.html?genre=action" 
+     title="Ver animes del género Action">
+    ACTION
+  </a>
+  <a class="main__anime-genre" 
+     href="./browse.html?genre=adventure" 
+     title="Ver animes del género Adventure">
+    ADVENTURE
+  </a>
+</div>
+```
+
+### Related Anime
+
+```html
+<div id="anime-relations">
+  <a class="main__anime-relation" 
+     href="./anime.html?slug=one-piece-film-red"
+     title="Ver One Piece Film: Red">
+    One Piece Film: Red (Película)
+  </a>
+</div>
+```
+
+### Status Indicator
+
+```html
+<div class="main__anime-status">
+  <span class="main__anime-status-icon" aria-label="Estado: Airing">
+    <svg><!-- Play icon --></svg>
+  </span>
+  <span class="status--airing">En Emisión</span>
+</div>
+```
+
+## CSS Classes
+
+<ResponseField name="main__anime-cover-img" type="string">
+  Cover image styling
+</ResponseField>
+
+<ResponseField name="main__anime-title" type="string">
+  Main title text
+</ResponseField>
+
+<ResponseField name="main__anime-badge" type="string">
+  Type badge (TV, Movie, etc.)
+</ResponseField>
+
+<ResponseField name="main__anime-alias" type="string">
+  Alternative title text
+</ResponseField>
+
+<ResponseField name="main__anime-synopsis" type="string">
+  Synopsis paragraph
+</ResponseField>
+
+<ResponseField name="main__anime-genre" type="string">
+  Genre link styling
+</ResponseField>
+
+<ResponseField name="main__anime-relation" type="string">
+  Related anime link
+</ResponseField>
+
+<ResponseField name="main__anime-star" type="string">
+  Individual star SVG
+</ResponseField>
+
+<ResponseField name="main__anime-status" type="string">
+  Status container
+</ResponseField>
+
+<ResponseField name="status--airing" type="string">
+  Airing status text color
+</ResponseField>
+
+<ResponseField name="status--completed" type="string">
+  Completed status text color
+</ResponseField>
+
+<ResponseField name="status--upcoming" type="string">
+  Upcoming status text color
+</ResponseField>
+
+## Episode Management
+
+<Tip>
+  The component integrates with the EpisodeList component to display episodes. It maintains a cache of episodes for search and refresh functionality.
+</Tip>
+
+### Refresh Episodes
+
+```javascript
+const refreshButton = document.querySelector('.main__episodes-refresh-btn');
+refreshButton.addEventListener('click', () => {
+  // Restores full episode list and clears search input
+});
+```
+
+## Accessibility
+
+- All icons include `aria-label` attributes
+- Links have descriptive `title` attributes
+- Images include proper `alt` text
+- Status indicators are semantically marked
+
+## Related Components
+
+- [Episode List](/components/episode-list) - Renders the episode list section
+- [Anime Card](/components/anime-card) - Used for related anime display
+- [Video Player](/components/video-player) - Destination when clicking episodes

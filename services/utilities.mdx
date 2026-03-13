@@ -1,0 +1,402 @@
+---
+title: 'Utilities'
+description: 'Helper functions for navigation, search, error handling, URL parameters, and validation'
+---
+
+The utilities directory contains helper modules for common operations throughout the application. These utilities handle navigation, search functionality, error handling, URL manipulation, and data validation.
+
+## Navigation Utils
+
+Provides functions for client-side navigation between pages.
+
+### Import
+
+```javascript
+import {
+  navigateToEpisode,
+  navigateToAnimeDetail,
+  navigateToAnimeSearchList
+} from './js/utils/navigation.js';
+```
+
+### navigateToEpisode
+
+Navigates to the episode watch page.
+
+<ParamField path="episodeSlug" type="string" required>
+  The complete episode slug (e.g., "one-piece-1097")
+</ParamField>
+
+```javascript
+navigateToEpisode('one-piece-1097');
+// Redirects to: ./watch.html?slug=one-piece-1097
+```
+
+### navigateToAnimeDetail
+
+Navigates to the anime detail page.
+
+<ParamField path="slug" type="string" required>
+  The anime slug identifier
+</ParamField>
+
+```javascript
+navigateToAnimeDetail('one-piece');
+// Redirects to: ./anime.html?slug=one-piece
+```
+
+### navigateToAnimeSearchList
+
+Navigates to the search results page with query and pagination.
+
+<ParamField path="page" type="number" required>
+  The page number to navigate to
+</ParamField>
+
+<ParamField path="query" type="string">
+  Optional search query. If not provided, reads from the search input element
+</ParamField>
+
+```javascript
+// With explicit query
+navigateToAnimeSearchList(2, 'naruto');
+// Redirects to: ./search.html?query=naruto&page=2
+
+// Reads from input if query not provided
+navigateToAnimeSearchList(1);
+```
+
+---
+
+## Search Utils
+
+Manages the search functionality including input listeners and dropdown rendering.
+
+### Import
+
+```javascript
+import { addListenerInput } from './js/utils/search.js';
+```
+
+### addListenerInput
+
+Initializes all event listeners for the search input element.
+
+```javascript
+// Call once on page load
+addListenerInput();
+```
+
+<Note>
+  This function sets up three event listeners:
+  - `input` - Triggers search as user types
+  - `blur` - Hides dropdown when focus is lost
+  - `keydown` - Handles Enter key to navigate to full search results
+</Note>
+
+**Features:**
+- Real-time search with automatic request cancellation
+- Debouncing via `AbortController`
+- Dropdown display management
+- Enter key support for full search
+- Search button click handling
+
+```javascript
+// Internal search flow example
+const input = document.querySelector('.header__search-input');
+input.addEventListener('input', () => searchAnime(input.value, input));
+```
+
+<Tip>
+  The search implementation automatically cancels previous requests when the user continues typing, preventing race conditions
+</Tip>
+
+---
+
+## Error Handler Utils
+
+Provides standardized error handling and user-facing error messages.
+
+### Import
+
+```javascript
+import {
+  handleMissingSlug,
+  handleEpisodeNotFound,
+  handleLoadError,
+  handleAnimeNotFound,
+  displayErrorMessage
+} from './js/utils/errorHandler.js';
+```
+
+### handleMissingSlug
+
+Displays an error when no slug parameter is provided in the URL.
+
+```javascript
+if (!slug) {
+  handleMissingSlug();
+  return;
+}
+```
+
+**Output:** "Error: Episodio no especificado. Por favor, regresa a la página anterior."
+
+### handleEpisodeNotFound
+
+Displays an error when the requested episode doesn't exist.
+
+```javascript
+const episode = await getEpisodeBySlug(slug);
+if (!episode.success) {
+  handleEpisodeNotFound();
+  return;
+}
+```
+
+**Output:** "Error: No se encontró el episodio solicitado."
+
+### handleAnimeNotFound
+
+Displays an error when the requested anime doesn't exist.
+
+```javascript
+const anime = await getAnimeBySlug(slug);
+if (!anime.success) {
+  handleAnimeNotFound();
+  return;
+}
+```
+
+**Output:** "Error: No se encontró el anime solicitado."
+
+### handleLoadError
+
+Displays a generic loading error message.
+
+```javascript
+try {
+  const data = await fetchData();
+} catch (error) {
+  handleLoadError();
+}
+```
+
+**Output:** "Error al cargar los datos del episodio. Por favor, intenta nuevamente."
+
+### displayErrorMessage
+
+Displays a custom error message to the user.
+
+<ParamField path="message" type="string" required>
+  The error message to display
+</ParamField>
+
+```javascript
+displayErrorMessage('No se pudo conectar con el servidor');
+```
+
+<Note>
+  This function creates a `.error-message-container` div and prepends it to the main content area
+</Note>
+
+---
+
+## URL Params Utils
+
+Utilities for extracting and manipulating URL parameters.
+
+### Import
+
+```javascript
+import {
+  extractSlugFromURL,
+  updatePageTitle,
+  extractQueryFromURL
+} from './js/utils/urlParams.js';
+```
+
+### extractSlugFromURL
+
+Extracts the slug parameter from the current URL.
+
+<ResponseField name="return" type="string|null">
+  The slug value or null if not present
+</ResponseField>
+
+```javascript
+// URL: http://example.com/anime.html?slug=one-piece
+const slug = extractSlugFromURL();
+console.log(slug); // 'one-piece'
+```
+
+### updatePageTitle
+
+Updates the browser tab title with the anime name.
+
+<ParamField path="animeTitle" type="string" required>
+  The anime title to display
+</ParamField>
+
+```javascript
+updatePageTitle('One Piece');
+// Document title becomes: 'AnimeAho - One Piece'
+```
+
+### extractQueryFromURL
+
+Extracts both query and page parameters from the URL.
+
+<ResponseField name="return" type="object">
+  Object with `query` (string|null) and `page` (number) properties
+</ResponseField>
+
+```javascript
+// URL: http://example.com/search.html?query=naruto&page=3
+const { query, page } = extractQueryFromURL();
+console.log(query); // 'naruto'
+console.log(page);  // 3
+
+// If page is missing, defaults to 1
+// URL: http://example.com/search.html?query=bleach
+const params = extractQueryFromURL();
+console.log(params.page); // 1
+```
+
+---
+
+## Validator Utils
+
+Validation functions for checking data existence and integrity.
+
+### Import
+
+```javascript
+import { validateAndGetEpisodeSlug } from './js/utils/validator.js';
+```
+
+### validateAndGetEpisodeSlug
+
+Verifies if an episode exists and returns its complete slug.
+
+<ParamField path="animeSlug" type="string" required>
+  The anime slug identifier
+</ParamField>
+
+<ParamField path="episodeNumber" type="number" required>
+  The episode number to validate
+</ParamField>
+
+<ResponseField name="return" type="Promise<string|null>">
+  The complete episode slug (e.g., "anime-slug-3") or null if invalid/not found
+</ResponseField>
+
+```javascript
+const episodeSlug = await validateAndGetEpisodeSlug('one-piece', 1097);
+
+if (episodeSlug) {
+  console.log(episodeSlug); // 'one-piece-1097'
+  navigateToEpisode(episodeSlug);
+} else {
+  console.log('Episode does not exist');
+}
+```
+
+<Tip>
+  This function is useful for building "Next Episode" and "Previous Episode" navigation buttons, ensuring the target episode exists before navigating
+</Tip>
+
+**Validation Rules:**
+- Returns `null` if `episodeNumber < 1`
+- Fetches episode data via `getEpisodeBySlugNumber()`
+- Returns `null` if API request fails or episode doesn't exist
+- Returns formatted slug `${animeSlug}-${episodeNumber}` if episode is valid
+
+<CodeGroup>
+```javascript Next Episode Button
+const currentEpisode = 5;
+const animeSlug = 'naruto';
+
+const nextSlug = await validateAndGetEpisodeSlug(animeSlug, currentEpisode + 1);
+
+if (nextSlug) {
+  nextButton.onclick = () => navigateToEpisode(nextSlug);
+} else {
+  nextButton.disabled = true;
+}
+```
+
+```javascript Previous Episode Button
+const currentEpisode = 5;
+const animeSlug = 'naruto';
+
+const prevSlug = await validateAndGetEpisodeSlug(animeSlug, currentEpisode - 1);
+
+if (prevSlug) {
+  prevButton.onclick = () => navigateToEpisode(prevSlug);
+} else {
+  prevButton.disabled = true;
+}
+```
+</CodeGroup>
+
+---
+
+## Usage Examples
+
+### Complete Watch Page Flow
+
+```javascript
+import { extractSlugFromURL, updatePageTitle } from './js/utils/urlParams.js';
+import { handleMissingSlug, handleEpisodeNotFound } from './js/utils/errorHandler.js';
+import { getEpisodeBySlug } from './js/services/animeService.js';
+import { validateAndGetEpisodeSlug } from './js/utils/validator.js';
+import { navigateToEpisode } from './js/utils/navigation.js';
+
+async function initWatchPage() {
+  const slug = extractSlugFromURL();
+  
+  if (!slug) {
+    handleMissingSlug();
+    return;
+  }
+  
+  const episode = await getEpisodeBySlug(slug);
+  
+  if (!episode.success) {
+    handleEpisodeNotFound();
+    return;
+  }
+  
+  updatePageTitle(episode.data.anime.title);
+  
+  // Setup next/previous buttons
+  const nextSlug = await validateAndGetEpisodeSlug(
+    episode.data.anime.slug,
+    episode.data.number + 1
+  );
+  
+  if (nextSlug) {
+    document.querySelector('.next-episode').onclick = () => {
+      navigateToEpisode(nextSlug);
+    };
+  }
+}
+```
+
+### Search Implementation
+
+```javascript
+import { addListenerInput } from './js/utils/search.js';
+import { navigateToAnimeSearchList } from './js/utils/navigation.js';
+import { extractQueryFromURL } from './js/utils/urlParams.js';
+
+// Initialize search on page load
+addListenerInput();
+
+// Handle search results page
+const { query, page } = extractQueryFromURL();
+if (query) {
+  loadSearchResults(query, page);
+}
+```

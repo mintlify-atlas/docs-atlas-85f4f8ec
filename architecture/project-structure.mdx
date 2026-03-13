@@ -1,0 +1,547 @@
+---
+title: Project Structure
+description: Detailed overview of AnimeAho's directory layout and file organization
+---
+
+AnimeAho Client follows a well-organized directory structure that separates concerns and promotes code maintainability. This guide explains the purpose of each directory and how files are organized.
+
+## Root Directory Structure
+
+```
+animeaho-client/
+├── assets/          # Static assets (images, icons)
+├── css/             # Stylesheets
+├── js/              # JavaScript source code
+│   ├── components/  # Reusable UI components
+│   ├── config/      # Configuration files
+│   ├── models/      # Data models
+│   ├── pages/       # Page controllers
+│   ├── services/    # API services
+│   └── utils/       # Utility functions
+├── index.html       # Home page
+├── anime.html       # Anime detail page
+├── watch.html       # Video player page
+├── search.html      # Search results page
+├── browse.html      # Browse/filter page
+└── 404.html         # Error page
+```
+
+<Note>
+  Each HTML file corresponds to a page controller in `js/pages/`. The HTML provides the skeleton structure, while JavaScript modules handle dynamic content.
+</Note>
+
+## JavaScript Directory (`js/`)
+
+The JavaScript code is organized into six main directories:
+
+### Components (`js/components/`)
+
+Reusable UI components that encapsulate rendering logic and event handling.
+
+<Accordion title="View all components (14 files)">
+
+| Component | Purpose | Key Features |
+|-----------|---------|-------------|
+| **AnimeCard.js** | Anime thumbnail cards | Grid display, lazy loading, navigation |
+| **AnimeDetail.js** | Full anime information | Synopsis, genres, episodes list |
+| **AnimeLink.js** | Compact anime links | Used in sidebar and lists |
+| **CommentForm.js** | Comment input form | User comments, validation |
+| **CommentItem.js** | Individual comment display | User info, timestamp, actions |
+| **CommentSection.js** | Complete comments UI | Combines form and list |
+| **EpisodeList.js** | Episode selection grid | Episode numbers, navigation |
+| **FavoriteButton.js** | Add/remove favorites | Toggle state, API integration |
+| **Modal.js** | Generic modal dialogs | Reusable overlay system |
+| **Navbar.js** | Navigation bar | Search, menu, user actions |
+| **SearchDropdown.js** | Live search results | Autocomplete, keyboard nav |
+| **SearchDropdownItem.js** | Search result item | Individual search entry |
+| **UserMenu.js** | User account menu | Profile, logout, settings |
+| **VideoPlayer.js** | Video playback UI | Server selection, episode nav |
+
+</Accordion>
+
+#### Component Example
+
+<CodeGroup>
+
+```javascript AnimeCard.js (Full Implementation)
+import { navigateToAnimeDetail, navigateToEpisode } from '../utils/navigation.js';
+
+export function renderAnimeCards(animes, container) {
+    const fragment = document.createDocumentFragment();
+    animes.forEach(anime => {
+        fragment.appendChild(renderAnimeCard(anime, anime.type, true));
+    });
+    container.appendChild(fragment);
+}
+
+export function renderAnimeCard(anime, badgeText = null, isDetailView = true) {
+    const article = document.createElement('article');
+    article.className = 'anime-card';
+    article.setAttribute('data-anime-slug', anime.slug);
+
+    const imageLink = document.createElement('a');
+    imageLink.className = 'anime-card__a';
+    imageLink.href = '#';
+
+    const image = document.createElement('img');
+    image.className = 'anime-card__image';
+    image.src = anime.cover;
+    image.alt = `Portada de ${anime.title}`;
+    image.loading = 'lazy';
+
+    imageLink.appendChild(image);
+
+    if (badgeText) {
+        const badge = document.createElement('div');
+        badge.className = 'anime-card__badge';
+        badge.textContent = badgeText;
+        imageLink.appendChild(badge);
+    }
+
+    article.appendChild(imageLink);
+
+    imageLink.addEventListener('click', (event) => {
+        event.preventDefault();
+        handleCardNavigation(anime.slug, isDetailView);
+    });
+
+    return article;
+}
+```
+
+```javascript VideoPlayer.js (Excerpt)
+let domElementCache = {};
+
+function cacheDOM() {
+    domElementCache = {
+        videoTitle: document.getElementById('video-title'),
+        videoWrapper: document.getElementById('video-wrapper'),
+        serversList: document.getElementById('video-servers'),
+        downloadList: document.getElementById('video-downloads'),
+        controls: document.getElementById('video-controls')
+    };
+}
+
+export function renderVideoPlayer(episodeData, prevEpisodeSlug, nextEpisodeSlug, animeSlug) {
+    cacheDOM();
+    renderEpisodeTitle(episodeData.title, episodeData.number);
+    renderInitialVideo(episodeData.servers);
+    renderServerButtons(episodeData.servers);
+    renderEpisodeNavigation(prevEpisodeSlug, nextEpisodeSlug, domElementCache);
+}
+```
+
+</CodeGroup>
+
+<Tip>
+  Components use **DocumentFragment** for efficient DOM manipulation when rendering multiple elements.
+</Tip>
+
+### Pages (`js/pages/`)
+
+Page controllers orchestrate components and manage page lifecycle.
+
+<CardGroup cols={2}>
+  <Card title="index.js" icon="house">
+    **Home Page** - Latest episodes, airing animes, and new additions
+  </Card>
+  <Card title="anime.js" icon="circle-info">
+    **Anime Detail** - Complete anime information, episode list, favorites
+  </Card>
+  <Card title="watch.js" icon="play">
+    **Video Player** - Episode playback with server selection
+  </Card>
+  <Card title="search.js" icon="magnifying-glass">
+    **Search Results** - Paginated anime search with filters
+  </Card>
+  <Card title="browse.js" icon="grid">
+    **Browse/Filter** - Advanced filtering by genre, type, status
+  </Card>
+  <Card title="favorites.js" icon="star">
+    **User Favorites** - Personal anime collection
+  </Card>
+  <Card title="register.js" icon="user-plus">
+    **Registration** - New user signup
+  </Card>
+</CardGroup>
+
+#### Page Controller Pattern
+
+All pages follow a consistent initialization pattern:
+
+```javascript js/pages/index.js
+import { getAiringAnimes, getLatestEpisodes, searchAnimeFilter } from '../services/animeService.js';
+import { renderAnimeCard } from '../components/AnimeCard.js';
+import { createAnimeLinks } from '../components/AnimeLink.js';
+import { addListenerInput } from '../utils/search.js';
+import { displayErrorMessage } from '../utils/errorHandler.js';
+
+async function initializeHomePage() {
+    try {
+        await loadAiringAnimes();
+        await loadLatestEpisodes();
+        await loadLatestAnimes();
+        addListenerInput();
+    } catch (error) {
+        console.error('Error al inicializar la página principal:', error);
+        displayErrorMessage('Error al cargar el contenido. Intenta recargar la página.');
+    }
+}
+
+async function loadLatestEpisodes() {
+    const response = await getLatestEpisodes();
+    const section = document.getElementById('latest-episodes');
+    
+    response.data.forEach(episode => {
+        const episodeCard = renderAnimeCard(
+            episode,
+            `Episodio: ${episode.number}`,
+            false
+        );
+        section.appendChild(episodeCard);
+    });
+}
+
+// Initialize when DOM is ready
+document.addEventListener('DOMContentLoaded', initializeHomePage);
+```
+
+### Services (`js/services/`)
+
+Service modules handle all API communication and abstract away data fetching logic.
+
+<Steps>
+  <Step title="animeService.js">
+    **Anime & Episode Data**
+    
+    - `getAnimeBySlug(slug)` - Fetch anime details
+    - `getEpisodeBySlug(slug)` - Fetch episode info
+    - `getLatestEpisodes()` - Latest releases
+    - `searchAnimeWithText(query)` - Text search
+    - `searchAnimeFilter(options)` - Advanced filtering
+  </Step>
+
+  <Step title="authService.js">
+    **Authentication**
+    
+    - User login/logout
+    - Token management
+    - Session verification
+  </Step>
+
+  <Step title="favoriteService.js">
+    **Favorites Management**
+    
+    - Add/remove favorites
+    - Check favorite status
+    - Fetch user's favorite list
+  </Step>
+
+  <Step title="commentService.js">
+    **Comments System**
+    
+    - Post new comments
+    - Edit/delete comments
+    - Fetch comments by anime/episode
+  </Step>
+
+  <Step title="userService.js">
+    **User Profile**
+    
+    - Fetch profile data
+    - Update user information
+  </Step>
+</Steps>
+
+### Models (`js/models/`)
+
+Data models transform raw API responses into structured JavaScript objects.
+
+<CodeGroup>
+
+```javascript Anime.js (Response Wrappers)
+export class ResponseError {
+    constructor(data) {
+        this.data = data.data ? new DataError(data) : null
+        this.error = data.error
+        this.message = data.message
+        this.statusCode = data.statusCode
+        this.url = data.url
+    }
+}
+
+export class AnimeBySlugResponse {
+    constructor(data) {
+        this.success = data.success
+        this.data = data.data ? new AnimeDetail(data.data) : null
+    }
+}
+
+class AnimeDetail {
+    constructor(data) {
+        this.alternativeTitles = data.alternative_titles || []
+        this.cover = data.cover || ''
+        this.episode = (data.episodes || []).map(ep => new AnimeEpisodeItem(ep))
+        this.genres = data.genres || []
+        this.rating = data.rating || ''
+        this.synopsis = data.synopsis || ''
+        this.title = data.title || ''
+    }
+}
+```
+
+```javascript Episode.js
+class EpisodeDetail {
+    constructor(data) {
+        this.title = data.title || ''
+        this.number = data.number || 0
+        this.servers = (data.servers || []).map(server => new VideoServer(server))
+    }
+}
+
+class VideoServer {
+    constructor(data) {
+        this.name = data.name
+        this.download = data.download
+        this.embed = data.embed
+    }
+}
+```
+
+</CodeGroup>
+
+<Note>
+  Models provide **default values** and **type safety**, ensuring consistent data structures throughout the application.
+</Note>
+
+### Configuration (`js/config/`)
+
+Centralized configuration files for easy maintenance and environment management.
+
+#### api.config.js
+
+Defines all API endpoints and base URLs:
+
+```javascript js/config/api.config.js
+export const ANIME_API_BASE_URL = 'https://animeflv.ahmedrangel.com';
+
+export const ANIME_ENDPOINTS = {
+    ANIME_SLUG: (slug) => `/api/anime/${slug}`,
+    EPISODE_SLUG: (slug) => `/api/anime/episode/${slug}`,
+    EPISODE_SLUG_NUMER: (slug, number) => `/api/anime/${slug}/episode/${number}`,
+    LIST_ANIMES_ON_AIR: '/api/list/animes-on-air',
+    LATEST_EPISODES: '/api/list/latest-episodes',
+    SEARCH_ANIME: '/api/search',
+    SEARCH_BY_URL: '/api/search/by-url'
+};
+
+export const BACKEND_API_BASE_URL = 'https://animeaho-backend.vercel.app/api';
+
+export const BACKEND_ENDPOINTS = {
+    PROXY_SEARCH_BY_FILTER: '/proxy/anime/search-filter',
+    LOGIN: '/auth/login',
+    REGISTER: '/auth/register',
+    GET_FAVORITES: '/favorites',
+    ADD_FAVORITE: '/favorites',
+    GET_COMMENTS: (animeId, episodeId) => `/comments/${animeId}/${episodeId}`
+};
+```
+
+#### constants.js
+
+Application-wide constants:
+
+```javascript js/config/constants.js
+const ANIME_GENRES = {
+    'accion': 'Acción',
+    'aventura': 'Aventura',
+    'comedia': 'Comedia',
+    'drama': 'Drama',
+    'fantasia': 'Fantasía',
+    // ... more genres
+}
+
+const TYPES = {
+    'tv': 'TV',
+    'movie': 'Película',
+    'special': 'Especial',
+    'ova': 'OVA'
+}
+
+const STATUSES = {
+    1: 'En Emisión',
+    2: 'Finalizado',
+    3: 'Próximamente'
+}
+
+const ITEMS_PER_PAGE = 20
+```
+
+### Utilities (`js/utils/`)
+
+Helper functions used across the application.
+
+<Accordion title="Utility Modules">
+
+| Module | Purpose | Key Functions |
+|--------|---------|---------------|
+| **navigation.js** | Page routing | `navigateToAnimeDetail()`, `navigateToEpisode()`, `navigateToAnimeSearchList()` |
+| **errorHandler.js** | Error management | `handleMissingSlug()`, `handleEpisodeNotFound()`, `displayErrorMessage()` |
+| **search.js** | Search functionality | Debouncing, autocomplete logic |
+| **urlParams.js** | URL parameter handling | Query string parsing |
+| **storage.js** | LocalStorage helpers | Get/set cached data |
+| **validator.js** | Form validation | Input sanitization, validation rules |
+| **auth.js** | Auth utilities | Token handling, session checks |
+| **helpers.js** | General helpers | Miscellaneous utility functions |
+
+</Accordion>
+
+#### Navigation Utilities
+
+```javascript js/utils/navigation.js
+export function navigateToEpisode(episodeSlug) {
+    window.location.href = `./watch.html?slug=${episodeSlug}`;
+}
+
+export function navigateToAnimeDetail(slug) {
+    window.location.href = `./anime.html?slug=${slug}`;
+}
+
+export function navigateToAnimeSearchList(page, query) {
+    if (query) {
+        window.location.href = `./search.html?query=${query}&page=${page}`;
+    } else {
+        const input = document.querySelector('.header__search-input');
+        window.location.href = `./search.html?query=${input.value}&page=${page}`;
+    }
+}
+```
+
+#### Error Handling Utilities
+
+```javascript js/utils/errorHandler.js
+export function handleMissingSlug() {
+    console.error('No se proporcionó un slug válido en la URL');
+    const mainContent = document.querySelector('.main__inner');
+    if (mainContent) {
+        mainContent.innerHTML = '<p class="error-message">Error: Episodio no especificado.</p>';
+    }
+}
+
+export function displayErrorMessage(message) {
+    const mainContent = document.querySelector('.main__content') || document.querySelector('main');
+    if (mainContent) {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'error-message-container';
+        errorDiv.innerHTML = `<p class="error-message">${message}</p>`;
+        mainContent.prepend(errorDiv);
+    }
+}
+```
+
+## HTML Structure
+
+Each HTML file follows a consistent structure:
+
+```html index.html (Skeleton)
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="css/pages.css">
+    <link rel="stylesheet" href="css/index.css">
+    <title>AnimeAho</title>
+</head>
+<body>
+    <header class="header">
+        <!-- Navigation, search, logo -->
+    </header>
+
+    <main class="main">
+        <div class="main__inner">
+            <!-- Page-specific content containers -->
+            <div id="latest-episodes" class="main__animes-container"></div>
+            <div id="latest-animes" class="main__animes-container"></div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <!-- Footer content -->
+    </footer>
+
+    <!-- Page controller module -->
+    <script type="module" src="js/pages/index.js"></script>
+</body>
+</html>
+```
+
+<Tip>
+  Notice the `type="module"` attribute on the script tag. This enables ES6 module imports in the browser.
+</Tip>
+
+## File Naming Conventions
+
+<CardGroup cols={2}>
+  <Card title="Components">
+    **PascalCase.js**
+    
+    `AnimeCard.js`, `VideoPlayer.js`, `SearchDropdown.js`
+  </Card>
+  <Card title="Services & Utilities">
+    **camelCase.js**
+    
+    `animeService.js`, `errorHandler.js`, `navigation.js`
+  </Card>
+  <Card title="Models">
+    **PascalCase.js**
+    
+    `Anime.js`, `Episode.js`, `Comment.js`
+  </Card>
+  <Card title="Configuration">
+    **camelCase.config.js**
+    
+    `api.config.js`, `constants.js`
+  </Card>
+</CardGroup>
+
+## Import/Export Patterns
+
+### Named Exports (Preferred)
+
+```javascript
+// Export
+export function renderAnimeCard(anime) { /*...*/ }
+export function renderAnimeCards(animes, container) { /*...*/ }
+
+// Import
+import { renderAnimeCard, renderAnimeCards } from '../components/AnimeCard.js';
+```
+
+### Class Exports
+
+```javascript
+// Export
+export class AnimeBySlugResponse { /*...*/ }
+export class ResponseError { /*...*/ }
+
+// Import
+import { AnimeBySlugResponse, ResponseError } from '../models/Anime.js';
+```
+
+<Note>
+  The project uses **named exports exclusively** rather than default exports for better IDE support and explicit imports.
+</Note>
+
+---
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Architecture Overview" icon="sitemap" href="/architecture/overview">
+    Learn about the overall architectural patterns and principles
+  </Card>
+  <Card title="API Integration" icon="plug" href="/architecture/api-integration">
+    Understand how the app communicates with external APIs
+  </Card>
+</CardGroup>

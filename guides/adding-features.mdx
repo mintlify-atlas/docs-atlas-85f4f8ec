@@ -1,0 +1,671 @@
+---
+title: Adding Features
+description: Learn the patterns and best practices for adding new features to AnimeAho Client
+---
+
+This guide teaches you how to build new features by following the established patterns in the AnimeAho Client codebase.
+
+## Architecture Overview
+
+AnimeAho Client follows a **modular architecture** with clear separation of concerns:
+
+```plaintext
+Presentation Layer (HTML)
+         ↓
+  Page Controllers (js/pages/)
+         ↓
+  Components (js/components/)
+         ↓
+  Services (js/services/)
+         ↓
+  API (External)
+```
+
+<Note>
+  Each layer has a specific responsibility. Understanding this flow is key to adding features correctly.
+</Note>
+
+## Component Pattern
+
+Components are **pure functions** that return DOM elements. They don't fetch data or manage state.
+
+### Creating a Component
+
+Here's the pattern from `js/components/AnimeCard.js:24-63`:
+
+```javascript
+/**
+ * Crea una tarjeta de anime con portada, título y badge opcional.
+ * 
+ * @param {Object} anime - Datos del anime { title, cover, slug }
+ * @param {string|null} badgeText - Texto del badge (ej: "Episodio 3")
+ * @param {boolean} isDetailView - true = navega al detalle | false = navega al episodio
+ * @returns {HTMLElement} Tarjeta lista para insertar en el DOM
+ */
+export function renderAnimeCard(anime, badgeText = null, isDetailView = true) {
+    const article = document.createElement('article');
+    article.className = 'anime-card';
+    article.setAttribute('data-anime-slug', anime.slug);
+
+    const imageLink = document.createElement('a');
+    imageLink.className = 'anime-card__a';
+    imageLink.href = '#';
+
+    const image = document.createElement('img');
+    image.className = 'anime-card__image';
+    image.src = anime.cover;
+    image.alt = `Portada de ${anime.title}`;
+    image.loading = 'lazy';
+
+    imageLink.appendChild(image);
+
+    if (badgeText) {
+        const badge = document.createElement('div');
+        badge.className = 'anime-card__badge';
+        badge.textContent = badgeText;
+        imageLink.appendChild(badge);
+    }
+
+    const titleElement = document.createElement('p');
+    titleElement.className = 'anime-card__name';
+    titleElement.textContent = anime.title;
+
+    article.appendChild(imageLink);
+    article.appendChild(titleElement);
+
+    imageLink.addEventListener('click', (event) => {
+        event.preventDefault();
+        handleCardNavigation(anime.slug, isDetailView);
+    });
+
+    return article;
+}
+```
+
+**Key principles:**
+1. Accept data as parameters
+2. Create DOM elements programmatically
+3. Add CSS classes for styling
+4. Return the complete element
+5. Use semantic HTML
+
+### Example: Creating a Rating Component
+
+Let's create a new component for displaying star ratings:
+
+<Steps>
+  <Step title="Create the component file">
+    Create `js/components/StarRating.js`:
+    
+    ```javascript
+    /**
+     * Creates a star rating display component.
+     * 
+     * @param {number} rating - Rating value from 1-5
+     * @param {number} totalVotes - Total number of votes
+     * @returns {HTMLElement} Rating component
+     */
+    export function renderStarRating(rating, totalVotes = 0) {
+        const container = document.createElement('div');
+        container.className = 'star-rating';
+
+        const starsContainer = document.createElement('div');
+        starsContainer.className = 'star-rating__stars';
+
+        // Create 5 stars
+        for (let i = 1; i <= 5; i++) {
+            const star = document.createElement('span');
+            star.className = 'star-rating__star';
+            star.innerHTML = i <= rating ? '★' : '☆';
+            starsContainer.appendChild(star);
+        }
+
+        const voteCount = document.createElement('span');
+        voteCount.className = 'star-rating__votes';
+        voteCount.textContent = `(${totalVotes} votos)`;
+
+        container.appendChild(starsContainer);
+        container.appendChild(voteCount);
+
+        return container;
+    }
+    ```
+  </Step>
+
+  <Step title="Add component styles">
+    Add styles to `css/components.css`:
+    
+    ```css
+    .star-rating {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .star-rating__stars {
+        display: flex;
+        gap: 0.2rem;
+    }
+
+    .star-rating__star {
+        color: var(--color-accent-alt);
+        font-size: 1.2rem;
+    }
+
+    .star-rating__votes {
+        color: var(--color-text-muted);
+        font-size: 0.85rem;
+    }
+    ```
+  </Step>
+
+  <Step title="Use the component">
+    Import and use it in a page controller:
+    
+    ```javascript
+    import { renderStarRating } from '../components/StarRating.js';
+
+    async function displayAnimeInfo(anime) {
+        const infoSection = document.getElementById('anime-info');
+        
+        const rating = renderStarRating(anime.rating, anime.votes);
+        infoSection.appendChild(rating);
+    }
+    ```
+  </Step>
+</Steps>
+
+## Service Pattern
+
+Services handle **API communication** and data fetching. They return standardized response objects.
+
+### Service Structure
+
+From `js/services/animeService.js:15-31`:
+
+```javascript
+/**
+ * Obtiene información completa de un anime por su slug.
+ *
+ * @async
+ * @param {string} animeSlug - Slug del anime
+ * @returns {Promise<AnimeBySlugResponse|ResponseError>}
+ */
+export async function getAnimeBySlug(animeSlug) {
+    const endpoint = ANIME_API_BASE_URL + ANIME_ENDPOINTS.ANIME_SLUG(animeSlug);
+    try {
+        const response = await fetch(endpoint);
+        const data = await response.json();
+        if (!response.ok) return new ResponseError(data);
+        if (!data.success) return new ResponseError(data);
+        return new AnimeBySlugResponse(data);
+    } catch (error) {
+        console.error("Error al obtener anime:", error);
+        return new ResponseError({
+            data: null,
+            error: true,
+            message: error.message || "Error de conexión",
+            statusCode: 0,
+            url: endpoint
+        });
+    }
+}
+```
+
+**Key principles:**
+1. Use async/await for asynchronous operations
+2. Build endpoint URLs from configuration
+3. Handle errors gracefully
+4. Return typed response objects
+5. Log errors for debugging
+
+### Example: Adding a Favorites Service
+
+Create `js/services/favoriteService.js`:
+
+```javascript
+import { BACKEND_API_BASE_URL, BACKEND_ENDPOINTS } from '../config/api.config.js';
+
+/**
+ * Adds an anime to user's favorites.
+ * 
+ * @async
+ * @param {string} animeId - ID of the anime
+ * @param {string} token - User authentication token
+ * @returns {Promise<Object>}
+ */
+export async function addFavorite(animeId, token) {
+    const endpoint = BACKEND_API_BASE_URL + BACKEND_ENDPOINTS.ADD_FAVORITE;
+    
+    try {
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ animeId })
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(data.message || 'Failed to add favorite');
+        }
+        
+        return data;
+    } catch (error) {
+        console.error('Error adding favorite:', error);
+        throw error;
+    }
+}
+
+/**
+ * Removes an anime from user's favorites.
+ * 
+ * @async
+ * @param {string} favoriteId - ID of the favorite entry
+ * @param {string} token - User authentication token
+ * @returns {Promise<Object>}
+ */
+export async function removeFavorite(favoriteId, token) {
+    const endpoint = BACKEND_API_BASE_URL + BACKEND_ENDPOINTS.REMOVE_FAVORITE(favoriteId);
+    
+    try {
+        const response = await fetch(endpoint, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${token}`
+            }
+        });
+        
+        const data = await response.json();
+        return data;
+    } catch (error) {
+        console.error('Error removing favorite:', error);
+        throw error;
+    }
+}
+```
+
+<Tip>
+  Service functions should focus purely on data fetching. Keep business logic in page controllers.
+</Tip>
+
+## Page Controller Pattern
+
+Page controllers **orchestrate** components and services. They run when the page loads.
+
+### Page Controller Structure
+
+From `js/pages/index.js:19-30`:
+
+```javascript
+/**
+ * Inicializa la página principal cargando todas las secciones.
+ *
+ * @async
+ * @returns {Promise<void>}
+ */
+async function initializeHomePage() {
+    try {
+        await loadAiringAnimes();
+        await loadLatestEpisodes();
+        await loadLatestAnimes();
+        addListenerInput();
+    } catch (error) {
+        console.error('Error al inicializar la página principal:', error);
+        displayErrorMessage('Error al cargar el contenido. Intenta recargar la página.');
+    }
+}
+
+// Inicializar cuando el DOM está completamente cargado
+document.addEventListener('DOMContentLoaded', initializeHomePage);
+```
+
+**Key principles:**
+1. Define an initialization function
+2. Call service functions to fetch data
+3. Call component functions to render UI
+4. Handle errors at the top level
+5. Attach to `DOMContentLoaded` event
+
+### Example: Building a Recommendations Page
+
+<Steps>
+  <Step title="Create HTML page">
+    Create `recommendations.html`:
+    
+    ```html
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href="css/pages.css">
+        <link rel="stylesheet" href="css/recommendations.css">
+        <title>Recomendaciones - AnimeAho</title>
+    </head>
+    <body>
+        <header class="header">
+            <!-- Header content -->
+        </header>
+        
+        <main class="main">
+            <div class="main__inner">
+                <h1 class="main__title">Recomendaciones para ti</h1>
+                <div id="recommendations-grid" class="recommendations-grid"></div>
+            </div>
+        </main>
+        
+        <footer class="footer">
+            <!-- Footer content -->
+        </footer>
+        
+        <script type="module" src="js/pages/recommendations.js"></script>
+    </body>
+    </html>
+    ```
+  </Step>
+
+  <Step title="Create page controller">
+    Create `js/pages/recommendations.js`:
+    
+    ```javascript
+    import { getRecommendations } from '../services/recommendationService.js';
+    import { renderAnimeCard } from '../components/AnimeCard.js';
+    import { displayErrorMessage } from '../utils/errorHandler.js';
+
+    /**
+     * Initialize recommendations page.
+     */
+    async function initializeRecommendationsPage() {
+        try {
+            await loadRecommendations();
+        } catch (error) {
+            console.error('Error initializing recommendations:', error);
+            displayErrorMessage('No se pudieron cargar las recomendaciones.');
+        }
+    }
+
+    /**
+     * Load and display anime recommendations.
+     */
+    async function loadRecommendations() {
+        const container = document.getElementById('recommendations-grid');
+        
+        if (!container) {
+            console.warn('Recommendations container not found');
+            return;
+        }
+        
+        // Show loading state
+        container.innerHTML = '<p>Cargando recomendaciones...</p>';
+        
+        const response = await getRecommendations();
+        
+        if (response.error || !response.data) {
+            container.innerHTML = '<p>No hay recomendaciones disponibles.</p>';
+            return;
+        }
+        
+        // Clear loading state
+        container.innerHTML = '';
+        
+        // Render each recommendation
+        response.data.forEach(anime => {
+            const card = renderAnimeCard(anime, anime.type, true);
+            container.appendChild(card);
+        });
+    }
+
+    // Initialize on DOM ready
+    document.addEventListener('DOMContentLoaded', initializeRecommendationsPage);
+    ```
+  </Step>
+
+  <Step title="Create service function">
+    Create `js/services/recommendationService.js`:
+    
+    ```javascript
+    import { BACKEND_API_BASE_URL } from '../config/api.config.js';
+
+    /**
+     * Fetches personalized anime recommendations.
+     * 
+     * @async
+     * @returns {Promise<Object>}
+     */
+    export async function getRecommendations() {
+        const endpoint = `${BACKEND_API_BASE_URL}/recommendations`;
+        
+        try {
+            const response = await fetch(endpoint, {
+                headers: {
+                    'Authorization': `Bearer ${getUserToken()}`
+                }
+            });
+            
+            const data = await response.json();
+            
+            if (!response.ok) {
+                return { error: true, data: null, message: data.message };
+            }
+            
+            return { error: false, data: data.recommendations };
+        } catch (error) {
+            console.error('Error fetching recommendations:', error);
+            return { error: true, data: null, message: error.message };
+        }
+    }
+
+    function getUserToken() {
+        return localStorage.getItem('authToken') || '';
+    }
+    ```
+  </Step>
+
+  <Step title="Add navigation link">
+    Add link to header in all HTML files:
+    
+    ```html
+    <nav class="header__nav">
+        <a href="index.html">INICIO</a>
+        <a href="browse.html">ANIMES</a>
+        <a href="recommendations.html">RECOMENDACIONES</a>
+    </nav>
+    ```
+  </Step>
+</Steps>
+
+## Navigation Pattern
+
+The app uses programmatic navigation via `js/utils/navigation.js`:
+
+```javascript
+import { navigateToAnimeDetail } from '../utils/navigation.js';
+
+// Navigate to anime detail page
+button.addEventListener('click', () => {
+    navigateToAnimeDetail(anime.slug);
+});
+```
+
+**Available navigation functions:**
+- `navigateToAnimeDetail(slug)` - Go to anime detail page
+- `navigateToEpisode(slug)` - Go to episode watch page
+- `navigateToAnimeSearchList(page, query)` - Go to search results
+
+<Note>
+  Using these utilities ensures consistent navigation behavior across the app.
+</Note>
+
+## Pagination Pattern
+
+For paginated content, use the pagination component from `js/components/Navbar.js:44-52`:
+
+```javascript
+import { renderPagination } from '../components/Navbar.js';
+
+// Render pagination controls
+const paginationContainer = document.getElementById('pagination');
+renderPagination(currentPage, totalPages, searchQuery, paginationContainer);
+```
+
+## Error Handling Pattern
+
+Always handle errors gracefully using `js/utils/errorHandler.js`:
+
+```javascript
+import { displayErrorMessage } from '../utils/errorHandler.js';
+
+try {
+    const data = await fetchData();
+    renderData(data);
+} catch (error) {
+    console.error('Error loading data:', error);
+    displayErrorMessage('No se pudo cargar el contenido. Por favor, intenta de nuevo.');
+}
+```
+
+## State Management Pattern
+
+For simple state, use **module-level variables**:
+
+```javascript
+let currentSort = 'desc';
+let filteredEpisodes = [];
+
+function updateSort(newSort) {
+    currentSort = newSort;
+    renderEpisodes(filteredEpisodes);
+}
+```
+
+For persistent state, use **localStorage**:
+
+```javascript
+import { getFromStorage, saveToStorage } from '../utils/storage.js';
+
+// Save user preference
+saveToStorage('theme', 'dark');
+
+// Retrieve user preference
+const theme = getFromStorage('theme') || 'light';
+```
+
+## Form Handling Pattern
+
+Handle form submissions with validation:
+
+```javascript
+const form = document.getElementById('comment-form');
+
+form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    
+    const formData = new FormData(form);
+    const comment = formData.get('comment');
+    
+    // Validate
+    if (!comment || comment.trim().length === 0) {
+        displayErrorMessage('El comentario no puede estar vacío.');
+        return;
+    }
+    
+    try {
+        await submitComment({ text: comment, animeId: anime.id });
+        form.reset();
+        displaySuccessMessage('Comentario enviado!');
+    } catch (error) {
+        displayErrorMessage('Error al enviar comentario.');
+    }
+});
+```
+
+## Testing Your Feature
+
+<Steps>
+  <Step title="Unit test components">
+    Test components in isolation by calling them with mock data:
+    
+    ```javascript
+    const mockAnime = {
+        title: 'Test Anime',
+        slug: 'test-anime',
+        cover: 'https://example.com/image.jpg'
+    };
+    
+    const card = renderAnimeCard(mockAnime, null, true);
+    console.log(card); // Inspect the output
+    ```
+  </Step>
+
+  <Step title="Test API integration">
+    Use browser DevTools Network tab to verify:
+    - Requests are sent to correct endpoints
+    - Response data is parsed correctly
+    - Errors are handled gracefully
+  </Step>
+
+  <Step title="Test user interactions">
+    Manually test:
+    - Click handlers work correctly
+    - Forms submit properly
+    - Navigation works as expected
+    - Loading states display
+  </Step>
+
+  <Step title="Test responsive design">
+    Use DevTools responsive mode to test on:
+    - Mobile (375px width)
+    - Tablet (768px width)
+    - Desktop (1920px width)
+  </Step>
+</Steps>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use Semantic HTML" icon="code">
+    Use appropriate HTML elements: `<article>`, `<section>`, `<nav>`, `<button>`, etc.
+  </Card>
+
+  <Card title="Keep Components Pure" icon="function">
+    Components should only render UI. Keep API calls in services and orchestration in page controllers.
+  </Card>
+
+  <Card title="Handle Loading States" icon="spinner">
+    Always show feedback while data is loading:
+    ```javascript
+    container.innerHTML = '<p>Cargando...</p>';
+    ```
+  </Card>
+
+  <Card title="Document Your Code" icon="book">
+    Use JSDoc comments for all functions to improve maintainability.
+  </Card>
+</CardGroup>
+
+## Common Patterns Summary
+
+| Pattern | Location | Purpose |
+|---------|----------|----------|
+| Component | `js/components/` | Render UI elements |
+| Service | `js/services/` | Fetch data from APIs |
+| Page Controller | `js/pages/` | Orchestrate page initialization |
+| Utility | `js/utils/` | Shared helper functions |
+| Model | `js/models/` | Data structure definitions |
+| Config | `js/config/` | API endpoints and constants |
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Development Setup" icon="wrench" href="/guides/development-setup">
+    Set up your local development environment
+  </Card>
+  
+  <Card title="Styling Customization" icon="palette" href="/guides/styling-customization">
+    Learn how to customize the visual design
+  </Card>
+</CardGroup>

@@ -1,0 +1,262 @@
+---
+title: Architecture Overview
+description: Understand the architectural design and patterns used in AnimeAho Client
+---
+
+AnimeAho Client is a **vanilla JavaScript** anime streaming web application built with modern frontend architecture patterns. The application follows a modular, component-based structure without relying on frameworks like React or Vue.
+
+## Core Architecture Principles
+
+<CardGroup cols={2}>
+  <Card title="Separation of Concerns" icon="layer-group">
+    Clear separation between UI components, business logic, data models, and configuration
+  </Card>
+  <Card title="Module System" icon="cube">
+    Uses ES6 modules with import/export for code organization and reusability
+  </Card>
+  <Card title="Service Layer Pattern" icon="server">
+    Centralized API communication through dedicated service modules
+  </Card>
+  <Card title="Component-Based UI" icon="puzzle-piece">
+    Reusable UI components that encapsulate rendering logic and event handling
+  </Card>
+</CardGroup>
+
+## Architecture Layers
+
+The application is structured in distinct layers, each with specific responsibilities:
+
+<Steps>
+  <Step title="Presentation Layer">
+    **Components** (`js/components/`) render UI elements and handle user interactions
+    
+    - `AnimeCard.js` - Anime thumbnail cards
+    - `VideoPlayer.js` - Video playback with server selection
+    - `SearchDropdown.js` - Real-time search results
+    - `Navbar.js` - Navigation and episode controls
+  </Step>
+
+  <Step title="Page Controllers">
+    **Pages** (`js/pages/`) orchestrate components and manage page-level logic
+    
+    - `index.js` - Home page with latest releases
+    - `anime.js` - Anime detail view
+    - `watch.js` - Episode playback page
+    - `search.js` - Search results page
+  </Step>
+
+  <Step title="Service Layer">
+    **Services** (`js/services/`) handle all API communication and data fetching
+    
+    - `animeService.js` - Anime and episode data
+    - `authService.js` - User authentication
+    - `favoriteService.js` - User favorites management
+    - `commentService.js` - Comments system
+  </Step>
+
+  <Step title="Data Models">
+    **Models** (`js/models/`) define data structures and transformations
+    
+    - `Anime.js` - Anime entities and response wrappers
+    - `Episode.js` - Episode data structures
+    - `Comment.js` - Comment entities
+    - `User.js` - User profile models
+  </Step>
+
+  <Step title="Utilities & Configuration">
+    **Utils** (`js/utils/`) provide helper functions and **Config** (`js/config/`) centralizes settings
+    
+    - `navigation.js` - Routing helpers
+    - `errorHandler.js` - Error management
+    - `api.config.js` - API endpoints configuration
+    - `constants.js` - Application constants
+  </Step>
+</Steps>
+
+## Data Flow Pattern
+
+The application follows a unidirectional data flow:
+
+```mermaid
+graph LR
+    A[User Action] --> B[Page Controller]
+    B --> C[Service Layer]
+    C --> D[External API]
+    D --> E[Model Transformation]
+    E --> F[Component Rendering]
+    F --> G[DOM Update]
+```
+
+<Note>
+  The application uses **native DOM manipulation** rather than a virtual DOM. Components create and update DOM elements directly using `document.createElement()` and DOM APIs.
+</Note>
+
+## Key Architectural Patterns
+
+### Module Pattern
+
+Each file exports functions or classes that can be imported by other modules:
+
+```javascript js/services/animeService.js
+export async function getAnimeBySlug(animeSlug) {
+    const endpoint = ANIME_API_BASE_URL + ANIME_ENDPOINTS.ANIME_SLUG(animeSlug);
+    try {
+        const response = await fetch(endpoint);
+        const data = await response.json();
+        if (!response.ok) return new ResponseError(data);
+        if (!data.success) return new ResponseError(data);
+        return new AnimeBySlugResponse(data);
+    } catch (error) {
+        console.error("Error al obtener anime:", error);
+        return new ResponseError({
+            data: null, error: true,
+            message: error.message || "Error de conexión",
+            statusCode: 0, url: endpoint
+        });
+    }
+}
+```
+
+### Response Wrapper Pattern
+
+API responses are wrapped in model classes that transform raw data into structured objects:
+
+```javascript js/models/Anime.js
+export class AnimeBySlugResponse  {
+    constructor(data) {
+        this.success = data.success
+        this.data = data.data ? new AnimeDetail(data.data) : null
+    }
+}
+
+class AnimeDetail  {
+    constructor(data) {
+        this.alternativeTitles = data.alternative_titles || []
+        this.cover = data.cover || ''
+        this.episode = (data.episodes || []).map(episode => new AnimeEpisodeItem(episode))
+        this.genres = data.genres || []
+        this.rating = data.rating || ''
+        this.status = data.status || ''
+        this.synopsis = data.synopsis || ''
+        this.title = data.title || ''
+        this.type = data.type || ''
+        this.url = data.url || ''
+    }
+}
+```
+
+### Component Factory Pattern
+
+Components are functions that create and return DOM elements:
+
+```javascript js/components/AnimeCard.js
+export function renderAnimeCard(anime, badgeText = null, isDetailView = true) {
+    const article = document.createElement('article');
+    article.className = 'anime-card';
+    article.setAttribute('data-anime-slug', anime.slug);
+
+    const imageLink = document.createElement('a');
+    imageLink.className = 'anime-card__a';
+    imageLink.href = '#';
+
+    const image = document.createElement('img');
+    image.className = 'anime-card__image';
+    image.src = anime.cover;
+    image.alt = `Portada de ${anime.title}`;
+    image.loading = 'lazy';
+
+    imageLink.appendChild(image);
+    article.appendChild(imageLink);
+
+    return article;
+}
+```
+
+## Multi-API Architecture
+
+<Tip>
+  AnimeAho integrates with **two separate APIs**:
+  - **AnimeFlv Public API** - Anime catalog, episodes, and streaming data
+  - **AnimeAho Backend API** - Authentication, favorites, comments, and proxy services
+</Tip>
+
+This dual-API approach allows the client to leverage existing anime data sources while maintaining custom user features. See [API Integration](/architecture/api-integration) for detailed implementation.
+
+## State Management
+
+The application uses **browser-native storage mechanisms** for state management:
+
+- **URL Parameters** - Page state and navigation (anime slug, episode number)
+- **LocalStorage** - User preferences and cached data
+- **Session State** - Authentication tokens and temporary data
+
+<Accordion title="Why No State Management Library?">
+  As a vanilla JavaScript application, AnimeAho doesn't require Redux, MobX, or similar libraries. The component architecture is simple enough that local state and URL parameters provide sufficient state management.
+</Accordion>
+
+## Performance Optimizations
+
+### Lazy Loading
+
+Images use native lazy loading to improve initial page load:
+
+```javascript
+image.loading = 'lazy';
+```
+
+### Request Cancellation
+
+Search requests support AbortController to cancel outdated queries:
+
+```javascript js/services/animeService.js
+export async function searchAnimeWithText(searchQuery, page, signal = null) {
+    const endpoint = `${ANIME_API_BASE_URL}${ANIME_ENDPOINTS.SEARCH_ANIME}?${params}`;
+    try {
+        const response = await fetch(endpoint, { signal });
+        // ...
+    } catch (error) {
+        if (error.name === 'AbortError') return; // ← ignores cancellations
+    }
+}
+```
+
+### DOM Caching
+
+Frequently accessed DOM elements are cached to avoid repeated queries:
+
+```javascript js/components/VideoPlayer.js
+let domElementCache = {};
+
+function cacheDOM() {
+    domElementCache = {
+        videoTitle: document.getElementById('video-title'),
+        videoWrapper: document.getElementById('video-wrapper'),
+        serversList: document.getElementById('video-servers'),
+        downloadList: document.getElementById('video-downloads')
+    };
+}
+```
+
+## Error Handling Strategy
+
+<CardGroup cols={2}>
+  <Card title="Service Level">
+    Services return `ResponseError` objects instead of throwing exceptions, allowing graceful degradation
+  </Card>
+  <Card title="UI Level">
+    Components use error handlers from `errorHandler.js` to display user-friendly error messages
+  </Card>
+</CardGroup>
+
+---
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Project Structure" icon="folder-tree" href="/architecture/project-structure">
+    Explore the detailed file organization and directory layout
+  </Card>
+  <Card title="API Integration" icon="plug" href="/architecture/api-integration">
+    Learn how the app connects to external APIs and handles data
+  </Card>
+</CardGroup>

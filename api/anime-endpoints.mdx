@@ -1,0 +1,220 @@
+---
+title: 'Anime Endpoints'
+description: 'Fetch detailed anime information and currently airing anime'
+icon: 'film'
+---
+
+## getAnimeBySlug
+
+Retrieves complete information about a specific anime using its slug identifier.
+
+### Function Signature
+
+```javascript
+async function getAnimeBySlug(animeSlug)
+```
+
+### Parameters
+
+<ParamField path="animeSlug" type="string" required>
+  The unique slug identifier for the anime (e.g., `"one-piece"`, `"naruto-shippuden"`)
+</ParamField>
+
+### Returns
+
+<ResponseField name="success" type="boolean">
+  Indicates if the request was successful
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  <Expandable title="AnimeDetail object">
+    <ResponseField name="title" type="string">
+      The primary title of the anime
+    </ResponseField>
+
+    <ResponseField name="alternativeTitles" type="string[]">
+      List of alternative titles for the anime
+    </ResponseField>
+
+    <ResponseField name="cover" type="string">
+      URL to the anime cover image
+    </ResponseField>
+
+    <ResponseField name="synopsis" type="string">
+      Synopsis/description of the anime
+    </ResponseField>
+
+    <ResponseField name="type" type="string">
+      Anime type (e.g., "TV", "Movie", "OVA", "Special")
+    </ResponseField>
+
+    <ResponseField name="status" type="string">
+      Current status (e.g., "En emisión", "Finalizado")
+    </ResponseField>
+
+    <ResponseField name="rating" type="string">
+      Age rating or score
+    </ResponseField>
+
+    <ResponseField name="genres" type="string[]">
+      List of genres associated with the anime
+    </ResponseField>
+
+    <ResponseField name="url" type="string">
+      External URL to the anime page
+    </ResponseField>
+
+    <ResponseField name="episode" type="object[]">
+      Array of episode objects with `number`, `slug`, and `url` properties
+    </ResponseField>
+
+    <ResponseField name="related" type="object[]">
+      Array of related anime with `slug`, `title`, `url`, and `relation` properties
+    </ResponseField>
+
+    <ResponseField name="nextAiringEpisode" type="string | null">
+      Information about the next scheduled episode, if available
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error Response
+
+Returns a `ResponseError` object if the request fails:
+
+<ResponseField name="error" type="boolean">
+  Set to `true` when an error occurs
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Error message describing what went wrong
+</ResponseField>
+
+<ResponseField name="statusCode" type="number">
+  HTTP status code (0 for connection errors)
+</ResponseField>
+
+### Usage Example
+
+<CodeGroup>
+
+```javascript anime.js
+import { getAnimeBySlug } from '../services/animeService.js';
+
+async function initializeAnimeDetailPage() {
+    try {
+        const animeSlug = extractSlugFromURL();
+
+        if (!animeSlug) {
+            handleMissingSlug();
+            return;
+        }
+
+        const animeData = await getAnimeBySlug(animeSlug);
+
+        if (!animeData || !animeData.data) {
+            handleAnimeNotFound();
+            return;
+        }
+        
+        updatePageTitle(animeData.data.title);
+        renderAnimeDetail(animeData.data);
+        
+    } catch (error) {
+        console.error('Error al cargar la página de detalles del anime:', error);
+        handleLoadError();
+    }
+}
+```
+
+</CodeGroup>
+
+<Note>
+  The slug is typically extracted from the URL path. Make sure to handle cases where the anime is not found or the API returns an error.
+</Note>
+
+---
+
+## getAiringAnimes
+
+Retrieves a list of anime that are currently airing/broadcasting.
+
+### Function Signature
+
+```javascript
+async function getAiringAnimes()
+```
+
+### Parameters
+
+This function takes no parameters.
+
+### Returns
+
+<ResponseField name="success" type="boolean">
+  Indicates if the request was successful
+</ResponseField>
+
+<ResponseField name="data" type="object[]">
+  Array of currently airing anime
+  <Expandable title="AiringAnimeItem properties">
+    <ResponseField name="slug" type="string">
+      Unique slug identifier for the anime
+    </ResponseField>
+
+    <ResponseField name="title" type="string">
+      Title of the anime
+    </ResponseField>
+
+    <ResponseField name="type" type="string">
+      Anime type (e.g., "TV", "ONA")
+    </ResponseField>
+
+    <ResponseField name="url" type="string">
+      External URL to the anime page
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error Response
+
+Returns a `ResponseError` object if the request fails (same structure as `getAnimeBySlug`).
+
+### Usage Example
+
+<CodeGroup>
+
+```javascript index.js
+import { getAiringAnimes } from '../services/animeService.js';
+import { createAnimeLinks } from '../components/AnimeLink.js';
+
+async function loadAiringAnimes() {
+    try {
+        const response = await getAiringAnimes();
+        const section = document.getElementById('airing-animes');
+
+        if (!section) {
+            console.warn('Sección "airing-animes" no encontrada en el DOM');
+            return;
+        }
+
+        if (!response.data || response.data.length === 0) {
+            section.innerHTML = '<p>No hay animes en emisión en este momento.</p>';
+            return;
+        }
+
+        response.data.forEach(anime => {
+            const animeLink = createAnimeLinks(anime);
+            section.appendChild(animeLink);
+        });
+    } catch (error) {
+        console.error('Error al cargar animes en emisión:', error);
+    }
+}
+```
+
+</CodeGroup>
+
+<Note>
+  This endpoint is useful for creating "Currently Airing" sections on your homepage or sidebar. Always check if the response contains data before attempting to render it.
+</Note>

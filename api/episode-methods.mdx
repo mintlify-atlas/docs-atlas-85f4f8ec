@@ -1,0 +1,282 @@
+---
+title: 'Episode Methods'
+description: 'Fetch episode details, video servers, and latest releases'
+icon: 'play'
+---
+
+## getEpisodeBySlug
+
+Retrieves episode information including available video servers using the episode's unique slug.
+
+### Function Signature
+
+```javascript
+async function getEpisodeBySlug(episodeSlug)
+```
+
+### Parameters
+
+<ParamField path="episodeSlug" type="string" required>
+  The unique slug identifier for the episode (e.g., `"one-piece-1"`, `"naruto-shippuden-500"`)
+</ParamField>
+
+### Returns
+
+<ResponseField name="success" type="boolean">
+  Indicates if the request was successful
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  <Expandable title="EpisodeDetail object">
+    <ResponseField name="title" type="string">
+      The title of the episode
+    </ResponseField>
+
+    <ResponseField name="number" type="number">
+      Episode number
+    </ResponseField>
+
+    <ResponseField name="servers" type="object[]">
+      Array of video server objects
+      <Expandable title="VideoServer properties">
+        <ResponseField name="name" type="string">
+          Name of the video server (e.g., "Server 1", "Streamtape")
+        </ResponseField>
+
+        <ResponseField name="embed" type="string">
+          Embed URL for the video player
+        </ResponseField>
+
+        <ResponseField name="download" type="string">
+          Download URL for the episode
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error Response
+
+Returns a `ResponseError` object if the request fails:
+
+<ResponseField name="error" type="boolean">
+  Set to `true` when an error occurs
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Error message describing what went wrong
+</ResponseField>
+
+<ResponseField name="statusCode" type="number">
+  HTTP status code (0 for connection errors)
+</ResponseField>
+
+### Usage Example
+
+<CodeGroup>
+
+```javascript EpisodeList.js
+import { getEpisodeBySlug } from '../services/animeService.js';
+
+async function loadEpisodeData(slug) {
+    const episodeData = await getEpisodeBySlug(slug);
+    
+    if (!episodeData || !episodeData.data) {
+        console.error('Episode not found');
+        return;
+    }
+    
+    console.log('Episode title:', episodeData.data.title);
+    console.log('Episode number:', episodeData.data.number);
+    console.log('Available servers:', episodeData.data.servers);
+    
+    // Render video player with first available server
+    if (episodeData.data.servers.length > 0) {
+        const firstServer = episodeData.data.servers[0];
+        renderVideoPlayer(firstServer.embed);
+    }
+}
+```
+
+</CodeGroup>
+
+<Note>
+  This method returns detailed episode information including all available video servers. Use this when you have the complete episode slug.
+</Note>
+
+---
+
+## getEpisodeBySlugNumber
+
+Retrieves episode information using the anime slug and episode number. More convenient when you have separate anime and episode identifiers.
+
+### Function Signature
+
+```javascript
+async function getEpisodeBySlugNumber(animeSlug, episodeNumber)
+```
+
+### Parameters
+
+<ParamField path="animeSlug" type="string" required>
+  The slug identifier for the anime (e.g., `"one-piece"`, `"naruto-shippuden"`)
+</ParamField>
+
+<ParamField path="episodeNumber" type="number" required>
+  The episode number to retrieve
+</ParamField>
+
+### Returns
+
+Returns an `EpisodeBySlugNumberResponse` object with the same structure as `getEpisodeBySlug`.
+
+### Error Response
+
+Returns a `ResponseError` object if the request fails (same structure as `getEpisodeBySlug`).
+
+### Usage Example
+
+<CodeGroup>
+
+```javascript watch.js
+import { getEpisodeBySlugNumber } from '../services/animeService.js';
+import { renderVideoPlayer } from '../components/VideoPlayer.js';
+
+async function initializeWatchPage() {
+    try {
+        const episodeSlug = extractSlugFromURL();
+        if (!episodeSlug) {
+            handleMissingSlug();
+            return;
+        }
+
+        const parsedSlug = parseEpisodeSlug(episodeSlug);
+        if (!parsedSlug) {
+            handleMissingSlug();
+            return;
+        }
+
+        const { animeSlug, episodeNumber } = parsedSlug;
+
+        // Obtain current episode and previous/next episodes
+        const [episodeData, previousEpisodeSlug, nextEpisodeSlug] = await Promise.all([
+            getEpisodeBySlugNumber(animeSlug, episodeNumber),
+            validateAndGetEpisodeSlug(animeSlug, episodeNumber - 1),
+            validateAndGetEpisodeSlug(animeSlug, episodeNumber + 1)
+        ]);
+
+        if (!episodeData || !episodeData.data) {
+            handleEpisodeNotFound();
+            return;
+        }
+        
+        updatePageTitle(episodeData.data.title);
+        renderVideoPlayer(episodeData.data, previousEpisodeSlug, nextEpisodeSlug, animeSlug);
+        
+    } catch (error) {
+        console.error('Error al inicializar la página de visualización:', error);
+        handleLoadError();
+    }
+}
+```
+
+</CodeGroup>
+
+<Note>
+  This method is particularly useful when implementing episode navigation (previous/next buttons) since you can easily calculate adjacent episode numbers.
+</Note>
+
+---
+
+## getLatestEpisodes
+
+Retrieves a list of the most recently released episodes across all anime.
+
+### Function Signature
+
+```javascript
+async function getLatestEpisodes()
+```
+
+### Parameters
+
+This function takes no parameters.
+
+### Returns
+
+<ResponseField name="success" type="boolean">
+  Indicates if the request was successful
+</ResponseField>
+
+<ResponseField name="data" type="object[]">
+  Array of recently released episodes
+  <Expandable title="LatestEpisodeItem properties">
+    <ResponseField name="title" type="string">
+      Title of the anime
+    </ResponseField>
+
+    <ResponseField name="slug" type="string">
+      Episode slug identifier
+    </ResponseField>
+
+    <ResponseField name="number" type="number">
+      Episode number
+    </ResponseField>
+
+    <ResponseField name="cover" type="string">
+      URL to the episode/anime cover image
+    </ResponseField>
+
+    <ResponseField name="url" type="string">
+      External URL to the episode page
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error Response
+
+Returns a `ResponseError` object if the request fails (same structure as other episode methods).
+
+### Usage Example
+
+<CodeGroup>
+
+```javascript index.js
+import { getLatestEpisodes } from '../services/animeService.js';
+import { renderAnimeCard } from '../components/AnimeCard.js';
+
+async function loadLatestEpisodes() {
+    try {
+        const response = await getLatestEpisodes();
+        const section = document.getElementById('latest-episodes');
+
+        if (!section) {
+            console.warn('Sección "latest-episodes" no encontrada en el DOM');
+            return;
+        }
+
+        if (!response.data || response.data.length === 0) {
+            section.innerHTML = '<p>No hay episodios recientes disponibles.</p>';
+            return;
+        }
+
+        response.data.forEach(episode => {
+            const episodeCard = renderAnimeCard(
+                episode,
+                `Episodio: ${episode.number}`,
+                false
+            );
+            episodeCard.classList.add('anime-card--episode');
+            section.appendChild(episodeCard);
+        });
+    } catch (error) {
+        console.error('Error al cargar últimos episodios:', error);
+    }
+}
+```
+
+</CodeGroup>
+
+<Note>
+  This endpoint is perfect for creating a "Latest Episodes" section on your homepage. It returns episodes from various anime series, sorted by release date.
+</Note>

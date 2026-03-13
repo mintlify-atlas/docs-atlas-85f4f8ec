@@ -1,0 +1,219 @@
+---
+title: 'SearchDropdown'
+description: 'Dynamic search results dropdown with anime suggestions and "See More" functionality'
+---
+
+## Overview
+
+The SearchDropdown component displays search results in a dropdown menu below the search input. It shows up to 5 anime results with cover images and titles, and includes a "See More" button when additional results are available.
+
+## Functions
+
+### renderDropdown()
+
+Renders search results in the dropdown with a maximum of 5 items.
+
+<ParamField path="media" type="Array<Object>" required>
+  Array of anime search results
+  
+  <Expandable title="anime object properties">
+    <ResponseField name="title" type="string" required>
+      Anime title
+    </ResponseField>
+    <ResponseField name="cover" type="string" required>
+      URL of the anime cover image
+    </ResponseField>
+    <ResponseField name="slug" type="string" required>
+      Unique identifier for navigation
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+**Behavior:**
+- Displays up to 5 results
+- Shows "Ver más" button if more than 5 results exist
+- Makes dropdown visible after rendering
+
+### hideDropdown()
+
+Hides the search dropdown from view.
+
+**Parameters:** None
+
+**Returns:** None
+
+## Usage Examples
+
+### Display Search Results
+
+```javascript
+import { renderDropdown } from './components/SearchDropdown.js';
+
+const searchResults = [
+  { title: 'One Piece', cover: 'https://...', slug: 'one-piece' },
+  { title: 'Naruto', cover: 'https://...', slug: 'naruto' },
+  { title: 'Bleach', cover: 'https://...', slug: 'bleach' }
+];
+
+renderDropdown(searchResults);
+```
+
+### Hide Dropdown
+
+```javascript
+import { hideDropdown } from './components/SearchDropdown.js';
+
+// Hide dropdown when user clicks outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.header__search')) {
+    hideDropdown();
+  }
+});
+```
+
+### Complete Search Flow
+
+```javascript
+import { renderDropdown, hideDropdown } from './components/SearchDropdown.js';
+import { searchAnime } from './services/animeService.js';
+
+const searchInput = document.getElementById('search-input');
+
+searchInput.addEventListener('input', async (e) => {
+  const query = e.target.value.trim();
+  
+  if (query.length < 3) {
+    hideDropdown();
+    return;
+  }
+  
+  const results = await searchAnime(query);
+  renderDropdown(results);
+});
+```
+
+## HTML Structure
+
+The component expects this dropdown element to exist:
+
+```html
+<div class="header__search-dropdown" style="display: none;">
+  <!-- Items rendered here dynamically -->
+</div>
+```
+
+After rendering with 7 results:
+
+```html
+<div class="header__search-dropdown" style="display: block;">
+  <div class="header__search-dropdown-item">
+    <a>
+      <img src="..." alt="One Piece" />
+      <span>One Piece</span>
+    </a>
+  </div>
+  <!-- 4 more items... -->
+  <button class="header__search-more">Ver más</button>
+</div>
+```
+
+## SearchDropdownItem
+
+The dropdown uses the `renderDropdownItem()` helper function to create individual result items.
+
+### renderDropdownItem()
+
+<ParamField path="anime" type="Object" required>
+  Anime data object with `cover`, `title`, and `slug` properties
+</ParamField>
+
+**Returns:** `HTMLElement` - Dropdown item ready to insert
+
+```javascript
+import { renderDropdownItem } from './components/SearchDropdownItem.js';
+
+const item = renderDropdownItem({
+  cover: 'https://cdn.example.com/one-piece.jpg',
+  title: 'One Piece',
+  slug: 'one-piece'
+});
+```
+
+## Features
+
+<CardGroup cols={2}>
+  <Card title="Result Limiting" icon="list">
+    Shows maximum of 5 results to keep the UI clean
+  </Card>
+  
+  <Card title="See More Button" icon="plus">
+    Automatically appears when more than 5 results exist
+  </Card>
+  
+  <Card title="Click Navigation" icon="arrow-pointer">
+    Each item navigates to the anime detail page on click
+  </Card>
+  
+  <Card title="Dynamic Visibility" icon="eye">
+    Show/hide dropdown based on search state
+  </Card>
+</CardGroup>
+
+## CSS Classes
+
+<ResponseField name="header__search-dropdown" type="string">
+  Main dropdown container
+</ResponseField>
+
+<ResponseField name="header__search-dropdown-item" type="string">
+  Individual search result item
+</ResponseField>
+
+<ResponseField name="header__search-more" type="string">
+  "See More" button styling
+</ResponseField>
+
+## Behavior Details
+
+### Result Count Logic
+
+```javascript
+// Shows first 5 results
+const total = Math.min(5, media.length);
+for (let i = 0; i < total; i++) {
+  dropdown.appendChild(renderDropdownItem(media[i]));
+}
+
+// Adds "See More" button if more results exist
+if (media.length > 5) {
+  // Button appears
+}
+```
+
+### See More Navigation
+
+When the "Ver más" button is clicked, it navigates to page 1 of the full search results:
+
+```javascript
+button.addEventListener('click', () => navigateToAnimeSearchList(1))
+```
+
+<Note>
+  The dropdown clears its innerHTML before rendering new results, ensuring no duplicate items.
+</Note>
+
+<Tip>
+  Consider calling `hideDropdown()` when the search input loses focus or when the user clicks outside the search area.
+</Tip>
+
+## Best Practices
+
+1. **Debounce Search Input**: Avoid rendering the dropdown on every keystroke
+2. **Minimum Query Length**: Only show results for queries with 3+ characters
+3. **Clear on Empty**: Hide dropdown when search input is cleared
+4. **Click Outside**: Implement click-outside detection to close dropdown
+
+## Related Components
+
+- [Navbar](/components/navbar) - Contains the search input and dropdown
+- [Anime Card](/components/anime-card) - Similar card component for grid layouts
