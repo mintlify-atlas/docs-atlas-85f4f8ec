@@ -1,0 +1,95 @@
+{
+  "projectType": "frontend",
+  "projectName": "AnimeAho Client",
+  "projectDescription": "A modern vanilla JavaScript anime streaming web application with search, browse, and video playback features",
+  "theme": "aspen",
+  "primaryColor": "#2484e8",
+  "lightColor": "#3392ff",
+  "darkColor": "#1558a8",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/project-structure",
+              "architecture/api-integration"
+            ]
+          },
+          {
+            "group": "Components",
+            "pages": [
+              "components/anime-card",
+              "components/video-player",
+              "components/search-dropdown",
+              "components/anime-detail",
+              "components/episode-list",
+              "components/navbar"
+            ]
+          },
+          {
+            "group": "Services",
+            "pages": [
+              "services/anime-service",
+              "services/utilities"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/development-setup",
+              "guides/styling-customization",
+              "guides/adding-features"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "API Methods",
+            "pages": [
+              "api/anime-endpoints",
+              "api/search-methods",
+              "api/episode-methods"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Vanilla JavaScript ES6 modules with no build tools",
+    "Component-based architecture",
+    "Video player with multiple server support",
+    "Real-time anime search with dropdown suggestions",
+    "Responsive grid layouts for anime browsing",
+    "Episode navigation and tracking",
+    "Integration with external anime APIs"
+  ],
+  "publicApiSurface": [
+    "getAnimeBySlug(animeSlug)",
+    "getEpisodeBySlug(episodeSlug)",
+    "getEpisodeBySlugNumber(animeSlug, episodeNumber)",
+    "getAiringAnimes()",
+    "getLatestEpisodes()",
+    "searchAnimeWithText(searchQuery, page, signal)",
+    "searchAnimeFilter(options)",
+    "searchAnimeWithUrl(searchUrl)",
+    "renderAnimeCard(anime, badgeText, isDetailView)",
+    "renderVideoPlayer(episodeData, prevEpisodeSlug, nextEpisodeSlug, animeSlug)",
+    "renderAnimeDetail(animeData)",
+    "renderEpisodeList(episodes)"
+  ]
+}
